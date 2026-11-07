@@ -20,6 +20,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{adjustbox}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{tikz}
@@ -32,8 +33,7 @@
 % ===========================================================================
 % TITLE AND AUTHORS
 % ===========================================================================
-\title{Detection of Adversarial Attacks in AI-Generated Images\\
-Using a CLIP-Based Model}
+\title{Detection of Adversarial Attacks in AI-Generated Images Using a CLIP-Based Model}
 
 % TODO before submission: the supervisor's e-mail address (third author) is still a
 % placeholder, email@iiitsonepat.ac.in. The two student addresses are real.
@@ -484,6 +484,7 @@ clean and FGSM only.}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 & \multicolumn{3}{c}{\textbf{Matched threshold}} & \multicolumn{3}{c}{\textbf{0.5 threshold}} \\
@@ -501,6 +502,7 @@ Square       & 99.28 & 99.40 & 99.97 & 74.28 & 85.99 & 92.83 \\
 False alarms\textsuperscript{a} & 1.59 & 1.59 & 1.59 & 0.00 & 0.00 & 0.00 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \\[2pt]
 \raggedright\scriptsize
 Standard deviation over seeds is 0.00 except Square: 0.10, 0.12, 0.06
@@ -546,6 +548,7 @@ come from other sources.}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{@{}lrcc@{}}
 \toprule
 \textbf{Clean images} & $n$ & \textbf{@0.5} & \textbf{@matched} \\
@@ -562,6 +565,7 @@ GenImage (JPEG photos)\textsuperscript{b} & 7{,}000 & 94.79 & 99.74 \\
 Food-101, shrunk\textsuperscript{b}       & 300 & 98.67 & 100.00 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \\[2pt]
 \raggedright\scriptsize
 \textsuperscript{a}Processing never used in any detector's training.
@@ -592,7 +596,7 @@ misclassifies all 80 images, and 29.49\% fool both at the 0.5 threshold
 (95\% CI 20.52--40.38\%) and 5.13\% at the matched threshold (2.01--12.46\%).
 The detector is therefore one layer of defence, not a guarantee.
 
-\begin{table}[t]
+\begin{table*}[t]
 \caption{Attacks aimed at v2-LR, $\epsilon = 8/255$: share (\%) of images that
 fool both classifier and detector, with 95\% Wilson CI.}
 \label{tab:adaptive}
@@ -617,7 +621,7 @@ Orthogonal, 100 steps ($n{=}78$)  & 0.00 & \textbf{29.49} [20.52, 40.38] & \text
 $n$ is the number of images the classifier got right before the attack.
 The first five rows use 10 steps. Across all three budgets, BPDA never exceeds
 0.21\% and PGD then JPEG never exceeds 5.17\%.
-\end{table}
+\end{table*}
 
 \subsection{The JPEG defence}
 
@@ -634,6 +638,7 @@ defence, not the detector, and v2-LR still flags 99.9--100.0\% of its images.
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 & \textbf{No} & \textbf{JPEG,} & \textbf{JPEG,} & \textbf{v2-LR on} \\
@@ -644,6 +649,7 @@ $4/255$ & 0.00 & 95.70 & \textbf{90.70} & 100.0 \\
 $8/255$ & 0.00 & 91.90 & \textbf{51.30} & 100.0 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \\[2pt]
 \raggedright\scriptsize
 On the 1{,}000 held-out images; v2-LR at the matched threshold. On all

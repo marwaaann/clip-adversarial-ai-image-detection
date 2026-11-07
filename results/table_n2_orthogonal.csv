@@ -1,0 +1,2 @@
+Attack,Aimed at,eps,n,Classifier accuracy %,Max pixel change /255,v1 detection @0.5 %,v1 fools BOTH @0.5 %,v1 detection @matched %,v1 fools BOTH @matched %,v2-LR detection @0.5 %,v2-LR fools BOTH @0.5 %,"fools BOTH, n images",v2-LR detection @matched %,v2-LR fools BOTH @matched %,v3 detection @0.5 %,v3 fools BOTH @0.5 %,v3 detection @matched %,v3 fools BOTH @matched %
+"Orthogonal PGD (100 steps, 2 restarts)",v2-LR,8/255,80,0.0,8.0,62.5,35.9,62.5,35.9,71.25,29.49,23,95.0,5.13,68.75,32.05,97.5,2.56

@@ -1,0 +1,6 @@
+Model,"Clean (20,000) %","Clean (2,000 subset) %",PGD 2/255 %,PGD 4/255 %,PGD 8/255 %,GenImage acc %,GenImage AUROC
+CLIP B/32 fine-tuned,97.8,98.1,0.1,0.0,0.0,52.31,0.583
+CLIP B/32 + MLP head,97.36,96.9,0.0,0.0,0.0,53.29,0.582
+CNN + CLIP MLP ensemble,97.62,97.9,3.1,0.35,0.0,55.79,0.59
+CLIP B/32 + logreg (baseline),94.95,94.95,0.05,0.1,0.0,52.57,0.573
+CNN (minor project),94.53,94.6,51.65,12.35,0.7,53.66,0.569

@@ -1,0 +1,7 @@
+Subset,n,Flagged as attacked,False-positive rate %
+"ALL 20,000",20000,221,1.1
+FAKE only,10000,152,1.52
+REAL only,10000,69,0.69
+"ALL, held-out only",19000,208,1.09
+"FAKE, held-out only",9506,141,1.48
+"REAL, held-out only",9494,67,0.71

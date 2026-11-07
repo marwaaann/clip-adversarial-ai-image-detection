@@ -1,0 +1,7 @@
+Test attack,Seen in training?,Detection rate %,"AUROC vs 1,000 clean","AUROC vs 19,000 clean","FPR on 20,000 clean %"
+FGSM 2/255,yes,73.5,0.915,0.916,1.58
+FGSM 4/255,yes,71.2,0.904,0.906,1.58
+FGSM 8/255,yes,60.0,0.848,0.85,1.58
+PGD 2/255,NO (unseen),98.2,0.997,0.997,1.58
+PGD 4/255,NO (unseen),97.4,0.996,0.996,1.58
+PGD 8/255,NO (unseen),94.7,0.984,0.984,1.58

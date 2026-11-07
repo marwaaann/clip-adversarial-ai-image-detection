@@ -1,0 +1,4 @@
+Table,CSV,Images attacked,Classifier correct before attack
+N: PGD and PGD then JPEG q75,table_n_q75.csv,1000,968
+N: BPDA PGD,table_n_bpda.csv,500,486
+N2: orthogonal PGD,table_n2_orthogonal.csv,80,78

@@ -1,0 +1,9 @@
+Clean images,n,median cos_jpeg75,median jpeg_change_logit,v1 @0.5 FPR %,v1 @matched FPR %,v2-LR @0.5 FPR %,v2-LR @matched FPR %
+CIFAKE pristine PNG (reference),19000,1.7e-05,0.051,1.59,1.59,0.0,1.59
+CIFAKE JPEG q90,19000,0.00368,1.591,4.81,4.81,0.02,6.24
+CIFAKE JPEG q75,19000,0.0,0.0,0.84,0.84,0.0,1.04
+CIFAKE JPEG q50,19000,0.001048,0.827,7.07,7.07,0.0,0.05
+CIFAKE downscale-upscale 32-24-32,19000,0.014013,3.513,21.06,21.06,2.02,35.01
+GenImage all (original JPEG),7000,0.088054,14.5,60.03,60.03,94.79,99.74
+GenImage REAL only (ImageNet),3500,0.093824,14.853,64.94,64.94,96.26,99.71
+GenImage FAKE only (7 generators),3500,0.082009,14.344,55.11,55.11,93.31,99.77

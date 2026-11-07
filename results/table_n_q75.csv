@@ -1,0 +1,7 @@
+Attack,Aimed at,eps,Classifier accuracy %,Max pixel change /255,v1 detection @0.5 %,v1 fools BOTH @0.5 %,v1 detection @matched %,v1 fools BOTH @matched %,v2-LR detection @0.5 %,v2-LR fools BOTH @0.5 %,v2-LR detection @matched %,v2-LR fools BOTH @matched %,v3 detection @0.5 %,v3 fools BOTH @0.5 %,v3 detection @matched %,v3 fools BOTH @matched %
+"PGD (baseline, no evasion)",-,2/255,0.0,2.0,98.2,0.0,98.2,0.0,100.0,0.0,100.0,0.0,100.0,0.0,100.0,0.0
+PGD then JPEG q75,all (gradient-free),2/255,96.8,42.0,1.0,0.1,1.0,0.1,0.0,0.21,1.1,0.21,0.0,0.21,1.5,0.21
+"PGD (baseline, no evasion)",-,4/255,0.0,4.0,97.4,0.21,97.4,0.21,100.0,0.0,100.0,0.0,100.0,0.0,100.0,0.0
+PGD then JPEG q75,all (gradient-free),4/255,95.7,44.0,1.3,1.03,1.3,1.03,0.0,1.14,1.0,1.03,0.0,1.14,1.7,1.14
+"PGD (baseline, no evasion)",-,8/255,0.0,8.0,94.7,2.38,94.7,2.38,100.0,0.0,100.0,0.0,100.0,0.0,100.0,0.0
+PGD then JPEG q75,all (gradient-free),8/255,91.9,51.0,2.0,4.55,2.0,4.55,0.0,5.17,1.5,5.17,0.0,5.17,1.3,5.17

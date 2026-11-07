@@ -1,0 +1,8 @@
+# Light, professional theme for the demo app (app.py).
+[theme]
+base = "light"
+primaryColor = "#1E40AF"              # deep blue, used for buttons and accents
+backgroundColor = "#FFFFFF"           # main page
+secondaryBackgroundColor = "#F5F7FA"  # sidebar, widgets, table headers
+textColor = "#111827"                 # near-black, softer than pure black
+font = "sans serif"

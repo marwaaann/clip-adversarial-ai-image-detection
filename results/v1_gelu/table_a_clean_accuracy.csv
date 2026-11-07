@@ -1,0 +1,3 @@
+Model,Overall accuracy %,FAKE accuracy %,REAL accuracy %,FAKE called REAL,REAL called FAKE,Test images
+CNN (minor project),94.53,96.7,92.36,330,764,20000
+CLIP + logistic regression,94.08,93.93,94.23,607,577,20000

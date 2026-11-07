@@ -1,0 +1,10 @@
+Attack,Aimed at,eps,Classifier accuracy %,Max pixel change /255,v1 detection @0.5 %,v1 fools BOTH @0.5 %,v1 detection @matched %,v1 fools BOTH @matched %,v2-LR detection @0.5 %,v2-LR fools BOTH @0.5 %,v2-LR detection @matched %,v2-LR fools BOTH @matched %,v3 detection @0.5 %,v3 fools BOTH @0.5 %,v3 detection @matched %,v3 fools BOTH @matched %
+BPDA PGD (weight 0.01),v2-LR,2/255,75.0,2.0,23.6,0.0,23.6,0.0,28.2,0.0,50.8,0.0,29.4,0.0,56.6,0.0
+BPDA PGD (weight 0.01),v2-LR,4/255,63.4,4.0,35.0,0.0,35.0,0.0,48.6,0.0,84.4,0.0,54.0,0.0,87.0,0.0
+BPDA PGD (weight 0.01),v2-LR,8/255,55.8,8.0,40.2,2.88,40.2,2.88,60.8,0.0,95.4,0.0,65.2,0.0,96.0,0.0
+BPDA PGD (weight 0.1),v2-LR,2/255,82.0,2.0,16.8,0.0,16.8,0.0,21.2,0.21,47.4,0.0,23.8,0.21,53.6,0.0
+BPDA PGD (weight 0.1),v2-LR,4/255,73.6,4.0,24.2,0.21,24.2,0.21,43.6,0.0,84.0,0.0,49.4,0.0,87.4,0.0
+BPDA PGD (weight 0.1),v2-LR,8/255,66.4,8.0,28.0,3.29,28.0,3.29,53.4,0.0,94.2,0.0,56.6,0.0,94.4,0.0
+BPDA PGD (weight 1),v2-LR,2/255,91.4,2.0,8.4,0.0,8.4,0.0,12.6,0.0,41.0,0.0,14.0,0.0,47.6,0.0
+BPDA PGD (weight 1),v2-LR,4/255,82.8,4.0,14.6,0.62,14.6,0.62,32.8,0.0,80.8,0.0,40.8,0.0,82.8,0.0
+BPDA PGD (weight 1),v2-LR,8/255,79.6,8.0,10.6,7.41,10.6,7.41,45.6,0.0,95.0,0.0,51.6,0.0,95.4,0.0

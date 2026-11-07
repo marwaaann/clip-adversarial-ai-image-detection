@@ -1,0 +1,15 @@
+Model,Compared with,"Model right, baseline wrong","Baseline right, model wrong",Disagreements,Accuracy difference (pp),McNemar exact p
+CLIP B/32 + logreg (Step 3 baseline),CNN (94.53%),830,746,1576,0.42,0.03652
+CNN (minor project baseline),Step 3 probe (94.95%),746,830,1576,-0.42,0.03652
+"CLIP B/32 + logreg (90k train, control)",Step 3 probe (94.95%),26,40,66,-0.07,0.1089
+"CLIP B/32 + logreg (90k train, control)",CNN (94.53%),826,756,1582,0.35,0.08275
+CLIP B/32 + MLP head,Step 3 probe (94.95%),656,174,830,2.41,1.589e-66
+CLIP B/32 + MLP head,CNN (94.53%),918,352,1270,2.83,1.439e-58
+CLIP B/16 + logreg,Step 3 probe (94.95%),642,575,1217,0.34,0.05846
+CLIP B/16 + logreg,CNN (94.53%),837,686,1523,0.76,0.0001198
+CLIP B/16 + MLP head,Step 3 probe (94.95%),782,303,1085,2.4,2.528e-49
+CLIP B/16 + MLP head,CNN (94.53%),921,358,1279,2.81,1.606e-57
+CLIP fine-tuned (last blocks),Step 3 probe (94.95%),751,181,932,2.85,4.259e-83
+CLIP fine-tuned (last blocks),CNN (94.53%),919,265,1184,3.27,7.485e-85
+CNN + CLIP ensemble,Step 3 probe (94.95%),727,192,919,2.67,7.155e-74
+CNN + CLIP ensemble,CNN (94.53%),799,180,979,3.1,1.296e-93

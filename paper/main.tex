@@ -1,0 +1,775 @@
+% ---------------------------------------------------------------------------
+% Detection of Adversarial Attacks in AI-Generated Images
+% Using a CLIP-Based Model
+%
+% IEEE conference format (IEEEtran, two-column).
+% Build:  pdflatex main  ->  bibtex main  ->  pdflatex main  ->  pdflatex main
+%
+% DRAFTING STATUS: final-system version (Phase 5d). One system throughout:
+% frozen CLIP ViT-B/32 (QuickGELU) + MLP head, attack detector v2-LR.
+% Outstanding before submission: author e-mail addresses, and the repository
+% link in the implementation paragraph (search for WHEN THE REPOSITORY IS PUBLIC).
+%
+% RULE FOR EVERY NUMBER IN THIS PAPER: it must come from the CSV files in
+% results/. Do not round differently, and do not invent.
+% ---------------------------------------------------------------------------
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+% ===========================================================================
+% TITLE AND AUTHORS
+% ===========================================================================
+\title{Detection of Adversarial Attacks in AI-Generated Images\\
+Using a CLIP-Based Model}
+
+% TODO before submission: replace every email@iiitsonepat.ac.in placeholder with
+% the author's real address. They are placeholders, not real addresses.
+\author{
+\IEEEauthorblockN{Marwan Shafi}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Indian Institute of Information Technology Sonepat}\\
+Sonepat, Haryana, India\\
+\texttt{email@iiitsonepat.ac.in}}
+\and
+\IEEEauthorblockN{Anamika Ajithkumar}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Indian Institute of Information Technology Sonepat}\\
+Sonepat, Haryana, India\\
+\texttt{email@iiitsonepat.ac.in}}
+\and
+\IEEEauthorblockN{Bhoopesh Singh Bhati}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Indian Institute of Information Technology Sonepat}\\
+Sonepat, Haryana, India\\
+\texttt{email@iiitsonepat.ac.in}}
+}
+
+\maketitle
+
+% ===========================================================================
+% ABSTRACT  (<= 200 words)
+% ===========================================================================
+\begin{abstract}
+AI-image detectors are classifiers, and classifiers can be fooled by small
+adversarial perturbations. We ask whether such an attack can be recognised
+from the suspect image alone. Our classifier, a frozen CLIP ViT-B/32 encoder
+with an MLP head, reaches 97.36\% on the 20{,}000 CIFAKE test images against
+94.53\% for a convolutional baseline, but higher accuracy buys no robustness:
+PGD at $\epsilon = 2/255$ reduces it to 0.00\%. We therefore build v2-LR, a
+reference-free attack detector: logistic regression on eleven features
+measuring how the classifier's output and CLIP embedding move under mild
+re-compression, blurring and resizing. Trained on clean and FGSM images only,
+at a threshold set for a 1.59\% false-alarm rate it detects at least 99.28\%
+of successful attacks from five unseen methods, including black-box Square,
+across three data splits. It is valid only for native $32\times32$ images: at
+that threshold it flags 30--41\% of resized clean CIFAKE images and up to
+100\% of downscaled photographs. A 100-step orthogonal attack aimed at the
+detector gets 5.13\% of images past it (95\% CI 2.01--12.46\%), and 29.49\%
+at the 0.5 threshold. JPEG re-compression restores 90.90--96.85\% accuracy
+against unaware PGD, but an adaptive attack cuts this to 51.30\% at
+$\epsilon = 8/255$.
+\end{abstract}
+
+% ===========================================================================
+% INDEX TERMS
+% ===========================================================================
+\begin{IEEEkeywords}
+adversarial attack detection, reference-free detection, adaptive attacks,
+AI-generated image detection, CLIP, vision-language models, robustness
+\end{IEEEkeywords}
+
+% ===========================================================================
+% I. INTRODUCTION
+% ===========================================================================
+\section{Introduction}
+
+Text-to-image generators such as latent diffusion models \cite{rombach2022ldm}
+have made synthetic imagery cheap to produce and hard to recognise by eye,
+creating a need for automatic detectors that separate genuine photographs from
+generated ones \cite{wang2020cnnspot, ojha2023univfd}. A detector, however, is
+itself a classifier, and classifiers are vulnerable to adversarial examples:
+inputs changed by a perturbation small enough to be invisible, but chosen so
+that the output changes \cite{szegedy2014intriguing, goodfellow2015fgsm}. This
+matters more for detection than for ordinary recognition, because whoever
+uploads a generated image has a direct motive to evade the detector.
+
+CLIP \cite{radford2021clip} has become a common backbone for fake-image
+detection, because a simple classifier on frozen CLIP features generalises
+across generators far better than a network trained on one generator's output
+\cite{ojha2023univfd, cozzolino2024raising}. Whether the same representation
+resists deliberate perturbation is a separate question, and De Rosa \emph{et
+al.} \cite{derosa2024adversarial} report that CLIP-based detectors are highly
+vulnerable.
+
+\subsection{Starting point}
+
+This work extends a preceding undergraduate project by the same authors, in
+which a small convolutional network (CNN) trained from scratch on CIFAKE
+\cite{bird2024cifake} reached 94.53\% and was attacked with FGSM
+\cite{goodfellow2015fgsm}. That project recognised attacked images by
+comparing them with the clean original, and reported a 100\% detection rate.
+Two limitations motivate the present paper. First, the clean original is
+exactly what is unavailable in practice; if it were in hand, no detector would
+be needed. Second, no false-alarm rate was measured, and a detection rate
+alone is not falsifiable, because a detector that flags every input reaches
+100\% by construction.
+
+\subsection{Research questions}
+
+\begin{itemize}
+\item \textbf{RQ1.} Does a more accurate CLIP-based classifier also resist
+adversarial attack better than a CNN trained from scratch?
+\item \textbf{RQ2.} Can an attacked image be recognised from that image alone,
+with a measured false-alarm rate, for attacks never seen in training, and
+under which conditions does this hold?
+\item \textbf{RQ3.} How do the detector and a JPEG defence hold up against an
+attacker who knows they are in place?
+\end{itemize}
+
+\subsection{Contributions}
+
+\begin{enumerate}
+\item \textbf{A reference-free attack detector (the main contribution).}
+v2-LR reads only the suspect image. Trained on clean and FGSM images alone, at
+a threshold matched to a 1.59\% false-alarm rate it detects at least 99.28\%
+of successful attacks from five unseen methods (PGD, BIM, MI-FGSM, APGD-CE and
+the black-box Square attack), with the result reproduced over three data
+splits. A simpler four-feature detector caught only 77.01\% of successful
+FGSM attacks at $8/255$ on the final classifier; a likely explanation is that
+the classifier's probabilities are saturated, and v2-LR reads the logit and
+embedding instead.
+
+\item \textbf{An explicit scope limit.} We measure false alarms on clean
+images that have been re-compressed, resized or taken from other sources.
+The detector is valid only for native $32\times32$ images: at the matched
+threshold it flags 30--41\% of resized clean CIFAKE images (35.01\% for a
+$32\to24\to32$ resize, against 2.02\% at 0.5) and up to 100\% of downscaled
+photographs. The matched threshold trades these false alarms for resistance
+to adaptive attacks.
+
+\item \textbf{An adaptive-attack evaluation.} Following the detection-evasion
+literature \cite{carlini2017detected, tramer2020adaptive,
+bryniarski2021orthogonal}, we attack the detector directly. A 10-step
+detector-aware attack fails, but a 100-step orthogonal attack partly succeeds;
+we report both, with confidence intervals. We also attack a JPEG defence
+through its non-differentiable step.
+
+\item \textbf{A controlled accuracy--robustness comparison.} Eight classifiers
+are compared on identical images with bootstrap intervals and paired tests.
+Raising clean accuracy from 94.95\% to 97.36\% left every attacked CLIP variant at
+3.10\% or below under PGD at $\epsilon = 2/255$, which is why the attack has
+to be detected rather than withstood.
+\end{enumerate}
+
+% ===========================================================================
+% II. RELATED WORK
+% ===========================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Detecting AI-generated images.} Early detectors exploited frequency
+artifacts left by up-sampling layers \cite{durall2020upconv, frank2020frequency,
+zhang2019autogan}; others train CNNs on pixels and transfer across GANs with
+suitable augmentation \cite{wang2020cnnspot}, though the transfer is sensitive
+to post-processing \cite{gragnaniello2021gan}. Diffusion models changed the
+artifacts \cite{corvi2023detection, ricker2024towards}, prompting
+reconstruction-based \cite{wang2023dire}, up-sampling-based \cite{tan2024npr}
+and attribution methods \cite{sha2023defake}. Ojha \emph{et al.}
+\cite{ojha2023univfd} showed that a linear probe on frozen CLIP features
+generalises across generators, and later work refined how CLIP is used
+\cite{cozzolino2024raising, khan2024clipping, liu2024fatformer,
+amoroso2024parents}. We use CIFAKE \cite{bird2024cifake} and GenImage
+\cite{zhu2023genimage}.
+
+\textbf{Attacks, and attacks on detectors.} FGSM \cite{goodfellow2015fgsm}
+takes one signed-gradient step; BIM \cite{kurakin2017physical} and PGD
+\cite{madry2018pgd} iterate it, MI-FGSM adds momentum \cite{dong2018momentum},
+APGD adapts its step size \cite{croce2020autoattack}, and the Square attack
+needs no gradients at all \cite{andriushchenko2020square}. Optimisation-based
+attacks \cite{carlini2017towards} and transfer \cite{papernot2016transfer}
+complete the standard threat model. Fake-image detectors have themselves been
+evaded \cite{carlini2020evading, hussain2021adversarial, neekhara2021threats,
+saberi2024robustness, diao2024vulnerabilities, mavali2024fakeit}, including
+CLIP-based ones \cite{derosa2024adversarial}.
+
+\textbf{Detecting attacks, and evading the detectors.} A second line of work
+recognises attacked inputs instead of resisting them, using auxiliary networks
+\cite{metzen2017detecting}, statistical tests \cite{grosse2017statistical,
+roth2019odds} or the change in prediction under squeezing
+\cite{xu2018featuresqueeze}. Carlini and Wagner \cite{carlini2017detected}
+bypassed ten such detectors and argued that any detector must face an attacker
+who knows it is there; Tram\`er \emph{et al.} \cite{tramer2020adaptive} made
+this a methodology. Bryniarski \emph{et al.} \cite{bryniarski2021orthogonal}
+showed that when the classifier and detector objectives conflict, projecting
+one gradient orthogonal to the other evades detectors that resisted joint
+optimisation. Input transformations such as JPEG \cite{dziugaite2016jpeg,
+das2017keeping, guo2018input, prakash2018deflecting, jia2019comdefend} are
+defeated by Backward Pass Differentiable Approximation (BPDA)
+\cite{athalye2018obfuscated}. We apply all three of these adaptive tools to
+our own detector and defence.
+
+% ===========================================================================
+% III. METHODOLOGY
+% ===========================================================================
+\section{Methodology}
+\label{sec:method}
+
+Fig.~\ref{fig:pipeline} summarises the system.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance = 4mm,
+  box/.style   = {draw, rounded corners=2pt, align=center, font=\scriptsize,
+                  minimum height=7mm, inner xsep=3pt},
+  frozen/.style= {box, fill=blue!8},
+  branch/.style= {box, fill=orange!10, dashed},
+  out/.style   = {box, fill=green!8},
+  ar/.style    = {-{Latex[length=1.6mm]}, thin}
+]
+\node[box, fill=red!8]          (atk)  {Attack\\white- or\\black-box};
+\node[box, right=of atk]        (x)    {Input\\image\\$32{\times}32$};
+\node[branch, right=of x]       (jpeg) {JPEG\\$q{=}75$};
+\node[frozen, right=of jpeg]    (clip) {CLIP\\ViT-B/32\\frozen};
+\node[box, right=of clip]       (mlp)  {MLP\\head\\512 hidden};
+\node[out,  right=of mlp]       (v)    {REAL /\\FAKE};
+\draw[ar] (atk)  -- (x);
+\draw[ar] (x)    -- (jpeg);
+\draw[ar] (jpeg) -- (clip);
+\draw[ar] (clip) -- (mlp);
+\draw[ar] (mlp)  -- (v);
+\draw[ar] (x.north) .. controls +(0.5,0.8) and +(-0.5,0.8) .. (clip.north);
+\node[branch, below=8mm of clip, text width=40mm] (det) {Attack detector v2-LR:\\
+  output and embedding shift under\\JPEG, blur and resize (11 features)};
+\node[out, right=of det]         (dv)  {clean /\\attacked};
+\draw[ar] (x.south)  |- (det.west);
+\draw[ar] (det) -- (dv);
+\end{tikzpicture}}
+\caption{The system. An image is optionally re-compressed (the JPEG defence,
+dashed), embedded by a frozen CLIP encoder and classified by an MLP head. The
+attack detector re-runs the same classifier on mildly transformed copies of
+the input and needs no clean original.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Datasets}
+
+\textbf{CIFAKE} \cite{bird2024cifake} pairs CIFAR-10 photographs with Stable
+Diffusion~1.4 images at $32\times32$: 100{,}000 training and 20{,}000 test
+images, both exactly balanced. Clean accuracy is measured on all 20{,}000 test
+images. Attacks use a fixed stratified subset of 2{,}000 test images (1{,}000
+per class, seed 42), because gradient attacks through CLIP are expensive on
+the available hardware. 378 test images (1.89\%) are byte-identical to
+training images; excluding them moved the CNN by $-0.07$ and the linear probe
+by $-0.02$ points, so accuracies are reported uncorrected.
+
+\textbf{GenImage} \cite{zhu2023genimage} provides 3{,}500 images from seven
+generators unseen in training (ADM, BigGAN, GLIDE, Midjourney, SD~1.5, VQDM,
+Wukong) and 3{,}500 real ImageNet photographs, centre-cropped and resized to
+$32\times32$. SD~1.4 is absent from its splits, so there is no
+in-distribution control.
+
+\subsection{Classifiers}
+
+The \textbf{CNN baseline} is the preceding project's network, unchanged: three
+$3\times3$ convolutional layers (32, 64, 128 channels) with ReLU and max-pooling,
+a 256-unit dense layer with dropout 0.5, and a two-way output.
+
+The \textbf{final classifier} is a frozen CLIP ViT-B/32 image encoder
+\cite{radford2021clip, dosovitskiy2021vit} followed by an MLP head. The
+$32\times32$ input is resized to $224\times224$ and normalised inside the
+model, so every attack works in $[0,1]$ pixel space. The head standardises the
+512-dimensional embedding and has one hidden layer of 512 ReLU units, trained
+with AdamW (learning rate $10^{-3}$, weight decay $10^{-4}$). Architecture,
+regularisation and stopping epoch were chosen on a 10{,}000-image validation
+split carved from the training set; the test set was used once, at the end.
+We also compared a linear probe (logistic regression, after Ojha \emph{et al.}
+\cite{ojha2023univfd}), ViT-B/16 variants, CLIP with its last two blocks
+fine-tuned, and a CNN--CLIP ensemble. The frozen MLP head was kept because the
+more accurate variants were no more robust (Section~\ref{sec:res-clf}).
+
+An earlier version of this work built the encoder with plain GELU, whereas the
+OpenAI weights were trained with QuickGELU; every result here was regenerated
+with the correct \texttt{ViT-B-32-quickgelu} configuration; the superseded
+results are archived in \texttt{results/v1\_gelu/}.
+
+\subsection{Threat model and attacks}
+
+The attacker perturbs the input within an $\ell_\infty$ ball of
+$\epsilon \in \{2,4,8\}/255$. White-box attacks (via \texttt{torchattacks}
+\cite{kim2020torchattacks}) are FGSM; PGD with 10 steps of size $\epsilon/4$
+and a random start; BIM, the same without the random start; MI-FGSM with
+momentum 1.0; and APGD-CE with 10 steps. The black-box Square attack uses 500
+queries and never sees a gradient. Because a weak attack flatters a model
+\cite{tramer2020adaptive}, the CNN's PGD results are re-measured with 50 steps
+and five restarts.
+
+\subsection{Reference-free attack detector}
+
+The detector asks whether an image has been attacked, using only that image.
+Its premise is that adversarial noise is fragile: a mild transformation
+disturbs an attacked image's prediction far more than a clean one's. For an
+image $x$ with classifier logits $z$, REAL-probability $p_{\mathrm{R}}$ and
+CLIP embedding $e$, and a transformation $T$, it measures
+\begin{equation}
+\Delta_p^{T} = |p_{\mathrm{R}}(x) - p_{\mathrm{R}}(T(x))|, \quad
+\Delta_e^{T} = 1 - \cos\bigl(e(x), e(T(x))\bigr),
+\end{equation}
+and the logit-margin shift $\Delta_z^{J_{75}} = |m(x) - m(J_{75}(x))|$ with
+$m = z_{\mathrm{R}} - z_{\mathrm{F}}$. The eleven features of \textbf{v2-LR}
+are $\Delta_p$ for JPEG quality 75 ($J_{75}$), a $3\times3$ Gaussian blur
+($\sigma = 0.8$) and a $16\times16$ down-and-up resize; $\Delta_e$ for JPEG 75,
+JPEG 50, blur and resize; $\Delta_z^{J_{75}}$; and the four features of an
+earlier detector, v1: $\Delta_p^{J_{75}}$, the classifier's confidence and
+entropy, and the image's high-frequency energy ratio. A logistic regression
+with standardised inputs and balanced class weights is fitted on clean versus
+\textbf{FGSM} images only. The 2{,}000 attacked images are split in half by a
+seeded permutation: 1{,}000 to fit, 1{,}000 never seen in fitting to test.
+PGD, BIM, MI-FGSM, APGD-CE and Square never enter training.
+
+\textbf{Thresholds.} At the logistic regression's default 0.5 threshold v2-LR
+almost never fires on clean CIFAKE images, which hides how it behaves at a
+realistic false-alarm rate. We therefore also report a \emph{matched}
+threshold, the score quantile at which it flags 1.59\% of the 19{,}000 clean
+test images it never trained on, the same rate as v1. The matched threshold is
+the default in the prototype.
+
+\subsection{Adaptive attacks}
+
+All three are aimed at v2-LR on the final classifier, on held-out images.
+\textbf{(a) PGD then JPEG q75}: the attacked image is re-saved, a
+gradient-free attempt to erase the fragility the detector looks for.
+\textbf{(b) Detector-aware BPDA PGD}: 10 steps minimising the classifier loss
+plus $w$ times the detector's logit, $w \in \{0.01, 0.1, 1\}$, with gradients
+through both CLIP passes and the JPEG, blur and resize steps passed
+straight-through \cite{athalye2018obfuscated}; 500 images. \textbf{(c)
+Orthogonal PGD} \cite{bryniarski2021orthogonal}: 100 steps and 2 restarts.
+Twenty steps first make the image misclassified; afterwards each step descends
+the detector's logit along the component of its gradient orthogonal to the
+classifier-loss gradient, and steps back towards misclassification whenever
+the image is classified correctly again. For each image the attacker keeps the
+misclassified iterate with the lowest detector score. Its cost limited it to
+80 images at $\epsilon = 8/255$. An image \emph{fools both} if the classifier
+was right before the attack, is wrong after it, and the detector does not flag
+it; the rate is over the images the classifier got right.
+
+\subsection{JPEG defence}
+
+As a defence, every input is re-compressed at JPEG quality 75 before
+classification. It is evaluated against an unaware attacker, and against
+50-step PGD through the JPEG step using BPDA \cite{athalye2018obfuscated},
+$\tilde{J}(x) = x + (J_{75}(x) - x)_{\text{detached}}$, which takes the true
+JPEG value forward and the identity gradient backward.
+
+\subsection{Evaluation and implementation}
+
+Detection is reported on \emph{successful} adversarial examples (the
+classifier right before the attack, wrong after), because an attack that
+failed has barely changed the image. False alarms are measured on the 19{,}000
+clean test images the detector did not train on. Accuracies carry 95\%
+percentile bootstrap intervals over 10{,}000 resamples; paired models are
+compared with McNemar's exact test; rates from small samples carry 95\% Wilson
+intervals. The detector's train/test split is redrawn with seeds 42, 43 and 44.
+Experiments ran on one 4\,GB NVIDIA RTX 3050 Laptop GPU with PyTorch 2.9.0,
+open\_clip 3.3.0, torchattacks 3.5.1 and scikit-learn 1.7.1. Code will be
+made public upon publication.
+% WHEN THE REPOSITORY IS PUBLIC: delete the sentence "Code will be made public
+% upon publication." above and remove the leading % from the next line.
+% Code, results and the prototype are available at \url{https://github.com/marwaaann/clip-adversarial-ai-image-detection}.
+
+% ===========================================================================
+% IV. RESULTS
+% ===========================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Accuracy did not buy robustness}
+\label{sec:res-clf}
+
+Table~\ref{tab:clf} compares the classifiers. The MLP head reaches 97.36\%
+(95\% CI [97.14, 97.58]) against the CNN's 94.53\% [94.22, 94.85] and the
+linear probe's 94.95\%; against the CNN it is right on 918 of the 1{,}270
+images where they disagree (McNemar $p = 1.4\times10^{-58}$). Its errors are
+balanced, 243 fakes called real and 285 real images called fake, where the
+CNN's are not (330 and 764).
+
+None of this survives attack. Every CLIP-based model we attacked falls to 3.10\% or below
+under PGD at $\epsilon = 2/255$, and to 0.00\% at $8/255$, whatever its clean
+accuracy (Fig.~\ref{fig:clf}). Under the 10-step PGD used for all models the
+CNN keeps 51.65\% at $2/255$, and 48.85\% under the 50-step, five-restart
+attack. On the final classifier FGSM leaves 34.75\%, 34.80\% and 42.05\%; PGD
+leaves 0.00\% at every budget. On GenImage every model is near chance: the
+MLP head 53.29\% (AUROC 0.582), the CNN 53.66\% (0.569).
+
+\begin{table*}[t]
+\caption{Classifiers on identical images. Clean accuracy on all 20{,}000 CIFAKE
+test images with 95\% bootstrap CI; PGD (10 steps) on the 2{,}000-image subset;
+GenImage on 7{,}000 images from unseen generators.}
+\label{tab:clf}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Clean CIFAKE}} & \multicolumn{3}{c}{\textbf{PGD accuracy (\%)}} & \multicolumn{2}{c}{\textbf{GenImage}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+\textbf{Model} & \textbf{Acc. (\%)} & \textbf{95\% CI} & $2/255$ & $4/255$ & $8/255$ & \textbf{Acc. (\%)} & \textbf{AUROC} \\
+\midrule
+CNN (preceding project)          & 94.53 & [94.22, 94.85] & \textbf{51.65} & \textbf{12.35} & \textbf{0.70} & 53.66 & 0.569 \\
+CLIP B/32 + linear probe         & 94.95 & [94.64, 95.26] & 0.05 & 0.10 & 0.00 & 52.57 & 0.573 \\
+CLIP B/16 + MLP head             & 97.34 & [97.12, 97.57] & -- & -- & -- & -- & -- \\
+\textbf{CLIP B/32 + MLP head (final)} & 97.36 & [97.14, 97.58] & 0.00 & 0.00 & 0.00 & 53.29 & 0.582 \\
+CNN + CLIP ensemble              & 97.62 & [97.41, 97.84] & 3.10 & 0.35 & 0.00 & \textbf{55.79} & \textbf{0.590} \\
+CLIP B/32, last blocks fine-tuned & \textbf{97.80} & [97.60, 98.00] & 0.10 & 0.00 & 0.00 & 52.31 & 0.583 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\raggedright\scriptsize
+With the stronger 50-step, 5-restart PGD the CNN scores 48.85, 9.10 and 0.35\%.
+Clean accuracy of the 2{,}000-image subset: CNN 94.60\%, final classifier 96.90\%.
+Two further controls (B/16 linear probe 95.28\%, B/32 linear probe on 90{,}000
+images 94.88\%) are in the project report.
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig7_accuracy_vs_robustness.png}
+\caption{Clean accuracy (left, 95\% CI) against accuracy under PGD (right) for
+every classifier. Higher clean accuracy brought no robustness.}
+\label{fig:clf}
+\end{figure*}
+
+\subsection{The detector generalises to unseen attacks}
+
+Table~\ref{tab:det} reports v2-LR over three detector splits. At the matched
+threshold it detects at least 99.28\% of successful examples from every unseen
+attack, including Square, whose sparse patches differ from every gradient
+attack. On the 19{,}000 clean images the matched threshold flags 1.59\%; at
+0.5 the detector flags 0.00\%, but Square detection then falls to 74.28\%,
+85.99\% and 92.83\%. The standard deviation over seeds is at most 2.71 points.
+
+Fig.~\ref{fig:det} sets this against v1, the four-feature detector carried
+over from the preceding stage. On the final classifier v1 caught 77.01\% of
+successful FGSM 8/255 examples, the attack it was trained on, and 82.02\% of
+MI-FGSM 8/255. A likely explanation is saturation: the MLP head is so
+confident that 84.7\% of clean images receive a REAL-or-FAKE probability above
+0.9999, so a probability barely moves under re-compression even when the
+underlying logit moves a long way. The features v2 adds read the logit and the
+embedding instead; the strongest single one, the embedding shift under JPEG 75,
+carries the largest weight (5.582), followed by the logit-margin shift (3.151).
+
+The near-perfect separation, AUROC 1.000 for FGSM, PGD, BIM and MI-FGSM, is
+specific to pristine CIFAKE images and to attackers that ignore the detector.
+Sections~\ref{sec:res-scope} and~\ref{sec:res-adaptive} show what happens when
+either assumption is relaxed.
+
+\begin{table}[t]
+\caption{Detector v2-LR: share (\%) of successful adversarial examples
+detected, mean over three detector splits (seeds 42, 43, 44). Trained on
+clean and FGSM only.}
+\label{tab:det}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Matched threshold}} & \multicolumn{3}{c}{\textbf{0.5 threshold}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Attack} & $2/255$ & $4/255$ & $8/255$ & $2/255$ & $4/255$ & $8/255$ \\
+\midrule
+FGSM (seen)  & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 \\
+\midrule
+PGD          & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 \\
+BIM          & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 \\
+MI-FGSM      & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 \\
+APGD-CE      & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 & 100.00 \\
+Square       & 99.28 & 99.40 & 99.97 & 74.28 & 85.99 & 92.83 \\
+\midrule
+False alarms\textsuperscript{a} & 1.59 & 1.59 & 1.59 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\raggedright\scriptsize
+Standard deviation over seeds is 0.00 except Square: 0.10, 0.12, 0.06
+(matched) and 2.71, 0.46, 0.93 (0.5). Images tested per seed: 1{,}000 for
+FGSM and PGD; 1{,}000 / 501 / 497 for the other four, which were attacked only
+on seed 42's held-out half.
+\textsuperscript{a}On the 19{,}000 clean test images not used in training.
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig2_detector_unseen_attacks.png}
+\caption{Successful attacks caught by v2-LR (three seeds, error bars one
+standard deviation) and by the earlier four-feature detector v1 (one seed), at
+each budget.}
+\label{fig:det}
+\end{figure*}
+
+\subsection{Scope: native $32\times32$ images only}
+\label{sec:res-scope}
+
+Table~\ref{tab:scope} measures false alarms on \emph{clean} images that have
+been processed. JPEG re-compression at qualities 90 to 40 is handled
+(at most 6.24\% at the matched threshold). Resizing is not: at the matched threshold a
+$32\to24\to32$ resize raises false alarms to 35.01\% (2.02\% at 0.5), and
+resizing methods never seen in training to 30.12--41.46\%, so resized CIFAKE
+images give 30--41\% in all. Downscaled photographs from other sources
+(GenImage, Food-101) are flagged 99.74--100.00\% at the matched threshold and
+94.79--98.67\% even at 0.5. Two
+retrained variants that added processed clean images to training reduced the
+in-range false alarms but still flagged 39.04--99.60\% of GenImage images
+(Appendix).
+
+The 0.5 threshold flags only 2.02\% of resized images, but it is also the
+threshold the orthogonal attack beats (Section~\ref{sec:res-adaptive}): the
+matched threshold trades false alarms on processed images for resistance to
+adaptive attacks (Fig.~\ref{fig:scope}).
+
+\begin{table}[t]
+\caption{False alarms (\%) of v2-LR on clean images that were processed or
+come from other sources.}
+\label{tab:scope}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrcc@{}}
+\toprule
+\textbf{Clean images} & $n$ & \textbf{@0.5} & \textbf{@matched} \\
+\midrule
+CIFAKE, pristine PNG              & 19{,}000 & 0.00 & 1.59 \\
+\quad JPEG q90 / q75 / q50        & 19{,}000 & 0.02 / 0.00 / 0.00 & 6.24 / 1.04 / 0.05 \\
+\quad resized $32\to24\to32$      & 19{,}000 & 2.02 & 35.01 \\
+\quad JPEG q40\textsuperscript{a}  & 5{,}000 & 0.00 & 1.88 \\
+\quad resized, bilinear\textsuperscript{a} & 5{,}000 & 2.76 & 41.46 \\
+\quad resized, Lanczos\textsuperscript{a}  & 5{,}000 & 0.40 & 30.12 \\
+\quad 256\,px shrunk to 32\textsuperscript{a} & 5{,}000 & 0.46 & 31.94 \\
+\midrule
+GenImage (JPEG photos)\textsuperscript{b} & 7{,}000 & 94.79 & 99.74 \\
+Food-101, shrunk\textsuperscript{b}       & 300 & 98.67 & 100.00 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\raggedright\scriptsize
+\textsuperscript{a}Processing never used in any detector's training.
+\textsuperscript{b}Not native $32\times32$ images: outside the detector's scope.
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig8_false_alarms_processed.png}
+\caption{False alarms on clean, processed images at both thresholds, with the
+retrained variant v3 for comparison.}
+\label{fig:scope}
+\end{figure}
+
+\subsection{Adaptive attacks}
+\label{sec:res-adaptive}
+
+Table~\ref{tab:adaptive} gives the attacks aimed at the detector. The 10-step
+detector-aware BPDA attack never gets more than 0.21\% of images past both
+classifier and detector at any weight or budget; raising the detector weight
+mainly makes the attack fail against the classifier (accuracy 55.80\% to
+79.60\% at $8/255$). Re-saving a PGD image as JPEG q75 undoes most of the
+attack (classifier accuracy back to 91.90\%), and the few images it leaves
+wrong slip past: 5.17\% at $8/255$.
+
+The 100-step orthogonal attack succeeds where the 10-step attack did not. It
+misclassifies all 80 images, and 29.49\% fool both at the 0.5 threshold
+(95\% CI 20.52--40.38\%) and 5.13\% at the matched threshold (2.01--12.46\%).
+The detector is therefore one layer of defence, not a guarantee.
+
+\begin{table}[t]
+\caption{Attacks aimed at v2-LR, $\epsilon = 8/255$: share (\%) of images that
+fool both classifier and detector, with 95\% Wilson CI.}
+\label{tab:adaptive}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Attack} & \textbf{Clf. acc.} & \textbf{@0.5} & \textbf{@matched} \\
+\midrule
+PGD, no evasion ($n{=}968$)       & 0.00 & 0.00 [0.00, 0.40] & 0.00 [0.00, 0.40] \\
+PGD then JPEG q75 ($n{=}968$)     & 91.90 & 5.17 [3.94, 6.75] & 5.17 [3.94, 6.75] \\
+BPDA, $w{=}0.01$ ($n{=}486$)      & 55.80 & 0.00 [0.00, 0.78] & 0.00 [0.00, 0.78] \\
+BPDA, $w{=}0.1$ ($n{=}486$)       & 66.40 & 0.00 [0.00, 0.78] & 0.00 [0.00, 0.78] \\
+BPDA, $w{=}1$ ($n{=}486$)         & 79.60 & 0.00 [0.00, 0.78] & 0.00 [0.00, 0.78] \\
+\midrule
+Orthogonal, 100 steps ($n{=}78$)  & 0.00 & \textbf{29.49} [20.52, 40.38] & \textbf{5.13} [2.01, 12.46] \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\raggedright\scriptsize
+$n$ is the number of images the classifier got right before the attack.
+The first five rows use 10 steps. Across all three budgets, BPDA never exceeds
+0.21\% and PGD then JPEG never exceeds 5.17\%.
+\end{table}
+
+\subsection{The JPEG defence}
+
+Table~\ref{tab:jpeg} reports JPEG q75 as a defence. Against an unaware
+attacker it restores PGD accuracy from 0.00\% to 96.85\%, 95.85\% and
+90.90\%, and costs nothing on clean images (96.90\% to 97.00\%). Against the
+BPDA attacker it holds at $2/255$ (96.10\%), weakens at $4/255$ (90.70\%) and
+falls to 51.30\% at $8/255$. This attack targets the
+defence, not the detector, and v2-LR still flags 99.9--100.0\% of its images.
+
+\begin{table}[t]
+\caption{JPEG q75 defence on the final classifier: accuracy (\%) under PGD.}
+\label{tab:jpeg}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \textbf{No} & \textbf{JPEG,} & \textbf{JPEG,} & \textbf{v2-LR on} \\
+$\epsilon$ & \textbf{defence} & \textbf{unaware} & \textbf{BPDA} & \textbf{BPDA imgs} \\
+\midrule
+$2/255$ & 0.00 & 96.80 & \textbf{96.10} & 100.0 \\
+$4/255$ & 0.00 & 95.70 & \textbf{90.70} & 100.0 \\
+$8/255$ & 0.00 & 91.90 & \textbf{51.30} & 100.0 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\raggedright\scriptsize
+On the 1{,}000 held-out images; v2-LR at the matched threshold. On all
+2{,}000 images the unaware column is 96.85, 95.85 and 90.90\%, and clean
+accuracy moves from 96.90\% to 97.00\%.
+\end{table}
+
+% ===========================================================================
+% V. DISCUSSION
+% ===========================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Why accuracy did not bring robustness.} Every CLIP-based variant,
+frozen or fine-tuned, collapses at the smallest budget, so the weakness lies
+in the shared representation rather than in the head. A likely explanation is
+how close the two classes sit in CLIP's embedding space: the mean FAKE and
+mean REAL embeddings of the training set have a cosine similarity of 0.991, so
+the decision boundary runs close to the data and a small displacement crosses
+it. A second likely contributor is resolution: at $32\times32$, upsampled for
+a patch-32 encoder, the model sees a $7\times7$ grid of patches. Our
+experiments do not separate the two. The direction agrees with De Rosa
+\emph{et al.} \cite{derosa2024adversarial}.
+
+\textbf{Why the detector works, and when it does not.} A likely explanation
+for the detector's success is that adversarial noise is tuned to one exact
+input, so a mild re-compression undoes much of its effect: the median shift
+in the classifier's logit margin under JPEG 75 is 0.0581 on clean images but
+75.72 on PGD images at $2/255$. The scope limit plausibly follows from the
+same mechanism. The features measure how much fine detail a re-save can
+remove, and that reflects an image's resampling history as well as attack
+noise: the median embedding shift under JPEG 75 is $1.7\times10^{-5}$ on
+pristine CIFAKE images, 0.014 after a $32\to24\to32$ resize, and 0.088 on
+GenImage. A likely explanation for the false alarms is therefore that
+resampling leaves fragile fine detail of the same kind an attack adds.
+
+\textbf{What the adaptive results mean.} The 10-step results alone would have
+suggested the detector cannot be evaded, which is the error Carlini and
+Wagner warn against \cite{carlini2017detected}. With 100 steps and
+orthogonal projection the attacker separates the two objectives and succeeds
+on a fraction of images. The matched threshold lowers that fraction from
+29.49\% to 5.13\% at the cost of the false alarms in Table~\ref{tab:scope}.
+The JPEG defence and the detector rest on related signals; the BPDA attack
+that defeats the defence at $8/255$ still does not evade the detector, but an
+attacker aiming at both would plausibly do better than either attack alone.
+
+% ===========================================================================
+\section{Limitations}
+\label{sec:limitations}
+
+The detector is valid only for native $32\times32$ images. At the matched
+threshold it flags 30--41\% of resized clean CIFAKE images (35.01\% for a
+$32\to24\to32$ resize, against 2.02\% at 0.5) and up to 100\% of downscaled
+photographs, and two retraining fixes did not remove this. It can be evaded:
+a 100-step orthogonal attack gets 5.13\% of images past it at the matched threshold and 29.49\% at 0.5,
+measured on only 80 images (95\% CIs 2.01--12.46\% and 20.52--40.38\%), and
+an attacker with more steps or a joint attack on the detector and the JPEG
+defence may do better. The near-perfect results on CIFAKE (AUROC 1.000 for
+four attacks) hold only for pristine images and attackers that ignore the
+detector. The detector is fitted and evaluated on images drawn from the
+CIFAKE test split, on disjoint halves, and its false alarms are measured on
+the 19{,}000 test images it did not train on. Every result is at
+$32\times32$ with one backbone family, CLIP ViT-B; GenImage changes both the
+real and the generated class, and has no SD~1.4 control. Seeds vary the
+detector's data split, not the classifier's training, and attacks other than
+FGSM and PGD were run on one 1{,}000-image half. The demonstration images in
+the prototype were chosen to be classified confidently, so they show the
+method working rather than its average behaviour.
+
+% ===========================================================================
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+A more accurate CLIP classifier was not a more robust one (RQ1): 97.36\% clean
+accuracy fell to 0.00\% under PGD at $2/255$. An attack can nonetheless be
+recognised from the suspect image alone (RQ2): v2-LR, trained only on FGSM,
+detected at least 99.28\% of successful attacks from five unseen methods at a
+1.59\% false-alarm rate, over three splits, but only for native $32\times32$
+images: at the same threshold it flags 30--41\% of resized clean images and
+up to 100\% of downscaled photographs. Against attackers who know about it (RQ3), it resisted a 10-step
+detector-aware attack and was partly evaded by a 100-step orthogonal one, and
+a JPEG defence held at $2/255$ and broke at $8/255$. Detection is a useful
+layer of defence, not a guarantee. Future work: features that separate attack
+noise from resampling history, so the detector can accept resized images;
+training the detector on adaptive examples; joint attacks on detector and
+defence; full-resolution data; and adversarially fine-tuned CLIP encoders
+\cite{schlarmann2024robustclip, mao2023zeroshot}.
+
+% ===========================================================================
+\appendix
+\section*{Appendix: earlier stages and variants}
+
+\textbf{The linear-probe stage.} The project first used a linear probe
+(94.95\%) with detector v1, which caught 96.7--98.5\% of unseen PGD at a
+1.07\% false-alarm rate on all 20{,}000 clean images; JPEG q75 restored PGD
+accuracy to 85.50--94.45\%, and BPDA cut it to 94.10\%, 85.90\% and 45.35\%,
+when v1 still flagged 91.8\%, 90.4\% and 69.4\% of the adaptive images. The
+probe's per-generator GenImage accuracy is in Fig.~\ref{fig:gen}; per-generator
+results were not measured for the MLP head, whose overall figure is 53.29\%.
+
+\textbf{Detector variants.} v3 and v4 retrained the detector with processed
+clean images (JPEG and resizing) labelled clean. On resized CIFAKE images v3
+flags 22.91\% at the matched threshold and v4 26.60\%, against v2-LR's
+35.01\%; on GenImage, at the matched threshold, v3 flags 99.60\% and v4
+96.26\%, and v4 still flags 39.04\% at 0.5. v2-LR is kept as the main detector, with v3 as an
+option; full details are in the project report.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{fig3_generalisation.png}
+\caption{Per-generator GenImage accuracy of the \emph{linear-probe} stage
+and the CNN. Per-generator results were not measured for the final MLP head
+(overall 53.29\%, AUROC 0.582).}
+\label{fig:gen}
+\end{figure}
+
+% ===========================================================================
+\section*{Acknowledgment}
+
+The authors thank Dr.~Bhoopesh Singh Bhati for his supervision and guidance
+throughout this project, and the Department of Computer Science and
+Engineering, Indian Institute of Information Technology Sonepat, for providing
+the computational resources used in this work.
+
+% ===========================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

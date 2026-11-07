@@ -1,0 +1,7 @@
+Test attack,Seen in training?,Detection rate %,False-positive rate %,AUROC
+FGSM 2/255,yes,91.8,1.5,0.989
+FGSM 4/255,yes,89.4,1.5,0.986
+FGSM 8/255,yes,77.7,1.5,0.962
+PGD 2/255,NO (unseen),98.5,1.5,0.998
+PGD 4/255,NO (unseen),98.4,1.5,0.997
+PGD 8/255,NO (unseen),96.7,1.5,0.993

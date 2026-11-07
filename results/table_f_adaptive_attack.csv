@@ -1,0 +1,4 @@
+eps,"CLIP+JPEG, oblivious PGD % (Table E)","CLIP+JPEG, adaptive BPDA PGD %","CLIP alone, adaptive images %",max pixel change /255,Detector on oblivious PGD %,Detector on adaptive PGD %
+2/255,94.45,94.1,22.85,2.0,98.5,91.8
+4/255,92.95,85.9,19.4,4.0,98.4,90.4
+8/255,85.5,45.35,16.45,8.0,96.7,69.4

@@ -1,0 +1,770 @@
+\chapter{Results and Analysis}
+\label{ch:results}
+
+This chapter reports the measurements. Interpretation is deferred to
+Chapter~\ref{ch:discussion}. Section~\ref{sec:stage1} reports Stage~1, the
+linear-probe system, which the rest of the project replaced; its results are
+kept because they motivated what followed, and every table in that section is
+labelled as superseded. Sections~\ref{sec:res-clf} onwards report the final
+system: the frozen CLIP ViT-B/32 encoder with the MLP head, and detector v2-LR.
+
+% ===========================================================================
+\section{Stage 1: The Linear-Probe System (Superseded)}
+\label{sec:stage1}
+
+\subsection{Clean accuracy}
+
+Table~\ref{tab:tablea} gives accuracy on all 20{,}000 CIFAKE test images. The
+probe exceeds the CNN by 0.42 points. Over the 1{,}576 images on which the two
+disagree (the probe right on 830, the CNN on 746), a McNemar exact test gives
+$p = 0.037$; 18{,}160 images are classified correctly by both and 264 by
+neither. Excluding the 378 test images that also appear in the training set
+moves the CNN by $-0.07$ points (to 94.46\%) and the probe by $-0.02$ (to
+94.93\%), so accuracies throughout are reported uncorrected.
+
+\begin{table}[htbp]
+\centering
+\caption[Stage 1: clean accuracy (superseded)]{\textbf{Stage 1 (superseded).}
+Clean accuracy on the 20{,}000 CIFAKE test images, with 95\% bootstrap
+intervals. Errors are (generated called real) / (real called generated).}
+\label{tab:tablea}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Overall}} & \multicolumn{2}{c}{\textbf{Per class (\%)}} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Model} & \textbf{Acc.\ (\%)} & \textbf{95\% CI} & \textbf{FAKE} & \textbf{REAL} & \textbf{Errors} \\
+\midrule
+CNN (minor project)        & 94.53 & [94.21, 94.84] & \textbf{96.70} & 92.36 & 330 / 764 \\
+CLIP + linear probe        & \textbf{94.95} & [94.65, 95.26] & 94.70 & \textbf{95.20} & 530 / 480 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness under attack}
+
+Table~\ref{tab:tableb} reports accuracy on the 2{,}000-image subset. PGD
+reduces the probe to 0.05\% at $\epsilon = 2/255$ and 0.00\% above it; the CNN
+under the stronger 50-step, 5-restart attack retains 48.85\%, 9.10\% and
+0.35\%. On the probe, FGSM accuracy does not fall as the budget grows. Images
+attacked on the CNN and transferred to the probe leave it at 80.90--89.35\%.
+
+\begin{table}[htbp]
+\centering
+\caption[Stage 1: accuracy under attack (superseded)]{\textbf{Stage 1
+(superseded).} Accuracy (\%) under attack, on the 2{,}000-image subset.}
+\label{tab:tableb}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{$\epsilon = 2/255$} & \multicolumn{2}{c}{$\epsilon = 4/255$} & \multicolumn{2}{c}{$\epsilon = 8/255$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\textbf{Model} & \textbf{Clean} & \textbf{FGSM} & \textbf{PGD} & \textbf{FGSM} & \textbf{PGD} & \textbf{FGSM} & \textbf{PGD} \\
+\midrule
+CNN        & 94.60 & 64.05 & 48.85$^{\text{a}}$ & 34.35 & 9.10$^{\text{a}}$ & 10.55 & 0.35$^{\text{a}}$ \\
+CLIP probe & 94.95 & 23.05 & \textbf{0.05} & 22.35 & \textbf{0.00} & 31.25 & \textbf{0.00} \\
+Transfer$^{\text{b}}$ & 94.95 & 89.10 & 89.35 & 85.40 & 86.15 & 81.45 & 80.90 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+$^{\text{a}}$ PGD with 50 steps and 5 random restarts. With the 10-step,
+single-start PGD the CNN scores 51.70, 12.25 and 0.70\%.\\
+$^{\text{b}}$ Perturbations computed on the CNN, evaluated on the CLIP probe.
+\end{minipage}
+\end{table}
+
+\subsection{Detector v1}
+
+Detector v1 (four features), trained on clean and FGSM images of the probe,
+flagged 98.5\%, 98.4\% and 96.7\% of unseen PGD images at $2$, $4$ and
+$8/255$ (AUROC 0.998, 0.997, 0.993), and 91.8\%, 89.4\% and 77.7\% of the FGSM
+images it was trained on. Its false-positive rate was 1.5\% on its held-out
+split and 1.07\% over all 20{,}000 clean test images, unchanged when the
+1{,}000 fitting images are excluded; 1.32\% on generated and 0.83\% on genuine
+images. JPEG instability carried almost all the weight ($+12.496$, against
+$+1.384$ for confidence, $+0.875$ for entropy and $-0.199$ for the
+high-frequency ratio).
+
+\subsection{Generalisation to unseen generators}
+
+Table~\ref{tab:tabled} reports GenImage. Overall accuracy is 53.66\% (95\% CI
+[52.49, 54.86]) for the CNN and 52.57\% ([51.40, 53.70]) for the probe; both
+exceed 85\% only on SD~1.5 and Wukong. On generated images the probe is far
+more accurate (80.54\% against 62.00\%, McNemar $p = 5.2\times10^{-93}$), but
+it predicts FAKE for 77.97\% of all inputs against the CNN's 58.34\%, and
+reaches only 24.60\% on real images. Over all 7{,}000 images the CNN's 1.09-point
+lead is not statistically detectable ($p = 0.128$), and the AUROCs are level
+(0.573 and 0.569). Per-generator results exist only for this stage;
+Figure~\ref{fig:gen} plots them.
+
+\begin{table}[htbp]
+\centering
+\caption[Stage 1: GenImage per generator (superseded)]{\textbf{Stage 1
+(superseded).} Accuracy and AUROC per generator on GenImage. Each generator is
+scored against all 3{,}500 real images.}
+\label{tab:tabled}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Accuracy (\%)}} & \multicolumn{2}{c}{\textbf{AUROC}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Images} & \textbf{CNN} & \textbf{CLIP probe} & \textbf{CNN} & \textbf{CLIP probe} \\
+\midrule
+Real ($n = 3{,}500$) & \textbf{45.31} & 24.60 & --- & --- \\
+ADM                  & 48.40 & \textbf{63.60} & \textbf{0.462} & 0.403 \\
+BigGAN               & 46.20 & \textbf{72.60} & 0.432 & \textbf{0.480} \\
+GLIDE                & 59.40 & \textbf{83.20} & 0.534 & \textbf{0.563} \\
+Midjourney           & 56.40 & \textbf{83.80} & 0.508 & \textbf{0.641} \\
+SD 1.5               & 88.40 & \textbf{95.60} & \textbf{0.794} & 0.746 \\
+VQDM                 & 45.80 & \textbf{71.60} & 0.441 & \textbf{0.469} \\
+Wukong               & 89.40 & \textbf{93.40} & \textbf{0.809} & 0.711 \\
+\midrule
+\textbf{ALL}         & \textbf{53.66} & 52.57 & 0.569 & \textbf{0.573} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig3_generalisation.png}
+\caption[Stage 1: per-generator accuracy on GenImage]{\textbf{Stage 1
+(linear probe).} Per-generator accuracy on GenImage. Per-generator results were
+not measured for the final MLP head (Section~\ref{sec:res-gen}).}
+\label{fig:gen}
+\end{figure}
+
+\subsection{JPEG defence and the adaptive attack}
+
+Table~\ref{tab:tableef} reports the JPEG q75 defence on the probe. Against an
+unaware attacker it restored PGD accuracy to 94.45\%, 92.95\% and 85.50\% at a
+0.25-point clean cost. A 50-step BPDA attacker cut it to 94.10\%, 85.90\% and
+45.35\%; v1 still flagged 91.8\%, 90.4\% and 69.4\% of those adaptive images.
+
+\begin{table}[htbp]
+\centering
+\caption[Stage 1: JPEG defence (superseded)]{\textbf{Stage 1 (superseded).}
+JPEG defence ($q = 75$) on the CLIP probe, 2{,}000-image subset. Accuracy (\%)
+except the last column.}
+\label{tab:tableef}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Input} & \textbf{No defence} & \textbf{+ JPEG (unaware)} & \textbf{+ JPEG, BPDA} & \textbf{v1 (\%)} \\
+\midrule
+Clean         & 94.95 & 94.70 & ---   & --- \\
+PGD $2/255$   & 0.05  & 94.45 & 94.10 & 98.5 / 91.8$^{\text{a}}$ \\
+PGD $4/255$   & 0.00  & 92.95 & 85.90 & 98.4 / 90.4$^{\text{a}}$ \\
+PGD $8/255$   & 0.00  & 85.50 & 45.35 & 96.7 / 69.4$^{\text{a}}$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{0.95\textwidth}
+\footnotesize
+$^{\text{a}}$ Detection of the oblivious / adaptive version of the attack. The
+adaptive attack targeted the classifier, not the detector.
+\end{minipage}
+\end{table}
+
+% ===========================================================================
+\section{The Final Classifier: Accuracy Did Not Buy Robustness}
+\label{sec:res-clf}
+
+\subsection{Clean accuracy}
+
+Table~\ref{tab:tableg} compares all eight classifiers on the 20{,}000 test
+images. The MLP head raises the frozen B/32 encoder from 94.95\% to 97.36\%;
+the linear probe trained on the same 90{,}000 images reaches 94.88\%, so the
+gain comes from the head, not from the training set. The fine-tuned model
+(97.80\%) and the ensemble (97.62\%) are slightly more accurate still.
+Table~\ref{tab:mcnemar-g} gives paired tests against the CNN.
+
+\begin{table}[htbp]
+\centering
+\caption{Every classifier on the 20{,}000 CIFAKE test images, with 95\%
+bootstrap intervals. Errors are (generated called real) / (real called
+generated).}
+\label{tab:tableg}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc.\ (\%)} & \textbf{95\% CI} & \textbf{FAKE} & \textbf{REAL} & \textbf{Errors} \\
+\midrule
+CNN (minor project)                & 94.53 & [94.22, 94.85] & 96.70 & 92.36 & 330 / 764 \\
+CLIP B/32 + linear probe (Stage 1) & 94.95 & [94.64, 95.26] & 94.70 & 95.20 & 530 / 480 \\
+CLIP B/32 + linear probe, 90k      & 94.88 & [94.57, 95.18] & 94.64 & 95.12 & 536 / 488 \\
+CLIP B/16 + linear probe           & 95.28 & [94.99, 95.58] & 95.19 & 95.38 & 481 / 462 \\
+CLIP B/16 + MLP head               & 97.34 & [97.12, 97.57] & 97.44 & 97.25 & 256 / 275 \\
+\textbf{CLIP B/32 + MLP head (final)} & \textbf{97.36} & [97.14, 97.58] & 97.57 & 97.15 & 243 / 285 \\
+CNN + CLIP ensemble                & 97.62 & [97.41, 97.84] & 96.42 & 98.83 & 358 / 117 \\
+CLIP B/32, last blocks fine-tuned  & 97.80 & [97.60, 98.00] & 98.39 & 97.21 & 161 / 279 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{McNemar exact tests of each classifier against the CNN (94.53\%).}
+\label{tab:mcnemar-g}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Model right,} & \textbf{CNN right,} & \textbf{Difference} & \textbf{McNemar $p$} \\
+ & \textbf{CNN wrong} & \textbf{model wrong} & \textbf{(points)} & \\
+\midrule
+CLIP B/32 + linear probe (Stage 1) & 830 & 746 & 0.42 & 0.037 \\
+CLIP B/32 + linear probe, 90k      & 826 & 756 & 0.35 & 0.083 \\
+CLIP B/16 + linear probe           & 837 & 686 & 0.76 & $1.2\times10^{-4}$ \\
+CLIP B/16 + MLP head               & 921 & 358 & 2.81 & $1.6\times10^{-57}$ \\
+\textbf{CLIP B/32 + MLP head (final)} & 918 & 352 & 2.83 & $1.4\times10^{-58}$ \\
+CNN + CLIP ensemble                & 799 & 180 & 3.10 & $1.3\times10^{-93}$ \\
+CLIP B/32, last blocks fine-tuned  & 919 & 265 & 3.27 & $7.5\times10^{-85}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The final classifier's errors are balanced: 243 generated images called real
+and 285 real images called generated, against the CNN's 330 and 764
+(Figure~\ref{fig:confusion}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig6_confusion_matrices.png}
+\caption[Confusion matrices: CNN and final classifier]{Confusion matrices of
+the CNN and the final classifier on the 20{,}000 CIFAKE test images.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Robustness under attack}
+
+Table~\ref{tab:tableh} attacks five of the classifiers with FGSM and 10-step
+PGD on the 2{,}000-image subset. Every CLIP-based model falls to 3.10\% or
+below under PGD at $\epsilon = 2/255$ and to 0.00\% at $8/255$, whatever its
+clean accuracy; the CNN keeps 51.65\%. The final classifier is at 0.00\% under
+PGD at every budget, and at 34.75\%, 34.80\% and 42.05\% under FGSM.
+Figure~\ref{fig:clf} sets clean accuracy beside PGD accuracy for every model,
+Figure~\ref{fig:eps} plots the CNN and the final classifier against the
+budget, and Figure~\ref{fig:example} shows one attacked image.
+
+\begin{table}[htbp]
+\centering
+\caption{Accuracy (\%) under attack, on the 2{,}000-image subset (10-step PGD).}
+\label{tab:tableh}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{$\epsilon = 2/255$} & \multicolumn{2}{c}{$\epsilon = 4/255$} & \multicolumn{2}{c}{$\epsilon = 8/255$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\textbf{Model} & \textbf{Clean} & \textbf{FGSM} & \textbf{PGD} & \textbf{FGSM} & \textbf{PGD} & \textbf{FGSM} & \textbf{PGD} \\
+\midrule
+CNN (minor project)           & 94.60 & 64.05 & \textbf{51.65} & 34.35 & \textbf{12.35} & 10.55 & \textbf{0.70} \\
+CLIP B/32 + linear probe      & 94.95 & 23.05 & 0.05 & 22.35 & 0.10 & 31.25 & 0.00 \\
+\textbf{CLIP B/32 + MLP head (final)} & 96.90 & 34.75 & 0.00 & 34.80 & 0.00 & 42.05 & 0.00 \\
+CNN + CLIP ensemble           & 97.90 & 64.90 & 3.10 & 57.15 & 0.35 & 51.05 & 0.00 \\
+CLIP B/32, fine-tuned         & 98.10 & 41.70 & 0.10 & 39.75 & 0.00 & 43.95 & 0.00 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+Re-attacking the linear probe and the CNN here redraws PGD's random start, so
+two values differ from Table~\ref{tab:tableb} by up to 0.10 points. Under the
+stronger 50-step, 5-restart PGD the CNN scores 48.85, 9.10 and 0.35\%.
+\end{minipage}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig7_accuracy_vs_robustness.png}
+\caption[Clean accuracy against robustness]{Clean accuracy (left, 95\% CI)
+against accuracy under PGD (right) for every classifier. Higher clean accuracy
+brought no robustness.}
+\label{fig:clf}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig1_accuracy_vs_epsilon.png}
+\caption[Accuracy against perturbation budget]{The CNN and the final
+classifier under FGSM and PGD. The CNN's PGD curve uses the stronger 50-step,
+5-restart attack.}
+\label{fig:eps}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig5_attack_example.png}
+\caption[An adversarial example]{A test image before and after PGD at
+$\epsilon = 8/255$ against the final classifier, with the difference
+amplified $16\times$. The verdict changes from FAKE to REAL.}
+\label{fig:example}
+\end{figure}
+
+\subsection{Unseen generators}
+\label{sec:res-gen}
+
+Table~\ref{tab:tablei} reports GenImage for the attacked classifiers. Every
+model is close to chance; the final classifier reaches 53.29\% (AUROC 0.582)
+and, like the Stage~1 probe, calls most real photographs generated (REAL
+accuracy 30.34\%).
+
+\begin{table}[htbp]
+\centering
+\caption{GenImage, 7{,}000 images from seven unseen generators.}
+\label{tab:tablei}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Overall (\%)} & \textbf{FAKE (\%)} & \textbf{REAL (\%)} & \textbf{Predicted FAKE (\%)} & \textbf{AUROC} \\
+\midrule
+CNN (minor project)           & 53.66 & 62.00 & 45.31 & 58.34 & 0.569 \\
+CLIP B/32 + linear probe      & 52.57 & 80.54 & 24.60 & 77.97 & 0.573 \\
+\textbf{CLIP B/32 + MLP head (final)} & 53.29 & 76.23 & 30.34 & 72.94 & 0.582 \\
+CNN + CLIP ensemble           & 55.79 & 63.49 & 48.09 & 57.70 & 0.590 \\
+CLIP B/32, fine-tuned         & 52.31 & 78.80 & 25.83 & 76.49 & 0.583 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===========================================================================
+\section{The Attack Detector on the Final Classifier}
+\label{sec:res-det}
+
+\subsection{Detector v1 lost ground}
+
+Carried over unchanged and retrained on the final classifier, v1 still caught
+unseen PGD (98.2\%, 97.4\% and 94.7\% of all attacked images) but caught only
+73.5\%, 71.2\% and 60.0\% of FGSM, the attack it was trained on, at a 1.58\%
+false-positive rate on the 20{,}000 clean images. Counting only successful
+attacks, it caught 77.01\% of FGSM and 82.02\% of MI-FGSM at $8/255$
+(Table~\ref{tab:tablem}).
+
+Table~\ref{tab:saturation} shows a likely reason. The MLP head is far more
+confident than the probe: 84.7\% of clean images receive a probability above
+0.9999. A JPEG re-save then barely moves the probability of a clean image
+(median change 0.0), but it also has little room to move the probability of an
+FGSM image at $8/255$ (median 0.20027), while the logit margin of the same
+images moves by 10.4029. Measured on the logit, the separation is large.
+
+\begin{table}[htbp]
+\centering
+\caption{Saturation: how far a JPEG q75 re-save moves the final classifier's
+output, measured on the probability and on the logit margin (medians).}
+\label{tab:saturation}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Images} & \textbf{$\Delta$ probability} & \textbf{$\Delta$ logit margin} & \textbf{Conf.\ $>0.99$ (\%)} & \textbf{Conf.\ $>0.9999$ (\%)} \\
+\midrule
+Clean      & 0.0     & 0.0581   & 93.5  & 84.7 \\
+FGSM 2/255 & 0.9452  & 23.6193  & 73.1  & 46.3 \\
+FGSM 4/255 & 0.80399 & 19.3969  & 71.1  & 45.9 \\
+FGSM 8/255 & 0.20027 & 10.4029  & 70.3  & 43.6 \\
+PGD 2/255  & 1.0     & 75.72    & 99.8  & 99.8 \\
+PGD 4/255  & 1.0     & 96.3501  & 100.0 & 100.0 \\
+PGD 8/255  & 1.0     & 106.8302 & 100.0 & 100.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detector v2-LR}
+
+Table~\ref{tab:tablem} compares v1 and v2-LR on all six attacks (seed 42),
+counting successful attacks only. Square is the hardest case: at 2/255 it
+succeeds on 59.2\% of images, and at the 0.5 threshold v2-LR catches 73.14\% of
+those. At the matched threshold v2-LR catches at least 99.16\% of every attack.
+
+\begin{table}[htbp]
+\centering
+\caption{Detection (\%) of successful attacks on the final classifier, seed 42.
+v1 at its own (0.5 = matched) threshold; v2-LR at both thresholds.}
+\label{tab:tablem}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Attack} & $\epsilon$ & \textbf{Attack success} & \textbf{v1} & \textbf{v2-LR @0.5} & \textbf{v2-LR @matched} & \textbf{v2-LR AUROC} \\
+\midrule
+FGSM (seen) & 2/255 & 61.3 & 99.84 & 100.00 & 100.00 & 1.000 \\
+            & 4/255 & 61.2 & 97.06 & 100.00 & 100.00 & 1.000 \\
+            & 8/255 & 53.5 & 77.01 & 100.00 & 100.00 & 1.000 \\
+\midrule
+PGD     & 2/255 & 96.8 & 100.00 & 100.00 & 100.00 & 1.000 \\
+        & 4/255 & 96.8 & 99.79  & 100.00 & 100.00 & 1.000 \\
+        & 8/255 & 96.8 & 97.62  & 100.00 & 100.00 & 1.000 \\
+BIM     & 2/255 & 96.8 & 100.00 & 100.00 & 100.00 & 1.000 \\
+        & 4/255 & 96.8 & 99.59  & 100.00 & 100.00 & 1.000 \\
+        & 8/255 & 96.8 & 93.80  & 100.00 & 100.00 & 1.000 \\
+MI-FGSM & 2/255 & 96.8 & 99.90  & 100.00 & 100.00 & 1.000 \\
+        & 4/255 & 96.8 & 98.86  & 100.00 & 100.00 & 1.000 \\
+        & 8/255 & 96.8 & 82.02  & 100.00 & 100.00 & 1.000 \\
+APGD-CE & 2/255 & 96.6 & 100.00 & 100.00 & 100.00 & 0.991 \\
+        & 4/255 & 96.8 & 99.90  & 100.00 & 100.00 & 0.992 \\
+        & 8/255 & 96.8 & 97.21  & 100.00 & 100.00 & 0.992 \\
+Square  & 2/255 & 59.2 & 98.48  & 73.14  & 99.16  & 0.790 \\
+        & 4/255 & 86.9 & 97.24  & 85.73  & 99.54  & 0.941 \\
+        & 8/255 & 95.9 & 96.45  & 93.12  & 99.90  & 0.988 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+Square never sees a gradient; FGSM is the only attack in the training data.
+AUROC is the threshold-free summary of the same comparison.
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:fprm} gives the false alarms on pristine clean images at the
+0.5 threshold. v2-LR flags none of the 19{,}000 held-out images. An MLP on the
+same eleven features (v2-MLP) flags 0.07\%; v1 with only the logit-margin
+feature added flags 1.18\%.
+
+\begin{table}[htbp]
+\centering
+\caption{False alarms (\%) on pristine clean CIFAKE images, 0.5 threshold.}
+\label{tab:fprm}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Detector} & \textbf{Features} & \textbf{20{,}000 clean} & \textbf{19{,}000 held out} & \textbf{FAKE} & \textbf{REAL} \\
+\midrule
+v1        & 4  & 1.58 & 1.59 & 1.70 & 1.46 \\
+v1 + logit & 5 & 1.18 & 1.18 & 1.72 & 0.63 \\
+\textbf{v2-LR} & 11 & 0.00 & 0.00 & 0.00 & 0.00 \\
+v2-MLP    & 11 & 0.07 & 0.07 & 0.07 & 0.08 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:importance} shows what v2-LR relies on. The embedding shift
+under JPEG 75 separates clean from attacked images on its own (single-feature
+AUROC 1.0) and carries the largest weight; the logit-margin shift is second.
+The high-frequency ratio again contributes nothing.
+
+\begin{table}[htbp]
+\centering
+\caption{v2-LR's features: single-feature AUROC and standardised weight.}
+\label{tab:importance}
+\small
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\textbf{Feature} & \textbf{In v1?} & \textbf{Single-feature AUROC} & \textbf{Weight} \\
+\midrule
+$\Delta_e$, JPEG 75           & no  & 1.000 & $+5.582$ \\
+$\Delta_z$, JPEG 75 (logit)   & no  & 0.989 & $+3.151$ \\
+$\Delta_e$, JPEG 50           & no  & 0.987 & $+1.593$ \\
+$\Delta_p$, JPEG 75           & yes & 0.956 & $+0.551$ \\
+$\Delta_e$, resize            & no  & 0.864 & $+0.347$ \\
+Entropy                       & yes & 0.799 & $+0.247$ \\
+$\Delta_e$, blur              & no  & 0.787 & $-0.301$ \\
+Confidence                    & yes & 0.779 & $-0.047$ \\
+$\Delta_p$, blur              & no  & 0.652 & $+0.303$ \\
+$\Delta_p$, resize            & no  & 0.602 & $+0.095$ \\
+High-frequency ratio          & yes & 0.510 & $-0.012$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Three data splits}
+
+Table~\ref{tab:tableo} repeats the evaluation with the detector's train/test
+split redrawn by seeds 42, 43 and 44. At the matched threshold every attack is
+detected at 99.28\% or more on average, with a standard deviation of at most
+0.12 points; at 0.5 only Square varies, by up to 2.71 points. False alarms on
+pristine clean images are 1.59\% at the matched threshold and 0.00\% at 0.5 on
+every seed. Figure~\ref{fig:det} plots the result against v1.
+
+\begin{table}[htbp]
+\centering
+\caption{v2-LR over three detector splits: detection (\%) of successful attacks,
+mean $\pm$ standard deviation over seeds 42, 43 and 44.}
+\label{tab:tableo}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Attack} & $\epsilon$ & \textbf{@0.5} & \textbf{@matched} & \textbf{AUROC} \\
+\midrule
+FGSM (seen)            & all three & $100.00 \pm 0.00$ & $100.00 \pm 0.00$ & $1.0000 \pm 0.0000$ \\
+PGD, BIM, MI-FGSM      & all three & $100.00 \pm 0.00$ & $100.00 \pm 0.00$ & $1.0000 \pm 0.0000$ \\
+APGD-CE & 2/255 & $100.00 \pm 0.00$ & $100.00 \pm 0.00$ & $0.9922 \pm 0.0018$ \\
+        & 4/255 & $100.00 \pm 0.00$ & $100.00 \pm 0.00$ & $0.9929 \pm 0.0022$ \\
+        & 8/255 & $100.00 \pm 0.00$ & $100.00 \pm 0.00$ & $0.9929 \pm 0.0022$ \\
+Square  & 2/255 & $74.28 \pm 2.71$  & $99.28 \pm 0.10$  & $0.8000 \pm 0.0097$ \\
+        & 4/255 & $85.99 \pm 0.46$  & $99.40 \pm 0.12$  & $0.9477 \pm 0.0060$ \\
+        & 8/255 & $92.83 \pm 0.93$  & $99.97 \pm 0.06$  & $0.9885 \pm 0.0022$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+Images tested per seed: 1{,}000 for FGSM and PGD; 1{,}000 / 501 / 497 for the
+other four, which were attacked only on seed 42's held-out half.
+\end{minipage}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_detector_unseen_attacks.png}
+\caption[Detection of unseen attacks]{Successful attacks caught by v2-LR (three
+seeds, error bars one standard deviation) and by v1 (one seed), at each budget.}
+\label{fig:det}
+\end{figure}
+
+The perfect figures in these tables --- 100.00\% detection and AUROC 1.000 for
+four attacks --- describe pristine CIFAKE images attacked by an attacker who
+ignores the detector. The next two sections relax each of those conditions.
+
+% ===========================================================================
+\section{Scope: False Alarms on Processed Clean Images}
+\label{sec:res-scope}
+
+Table~\ref{tab:tablem2} measures how often detectors flag \emph{clean} images
+that have been re-compressed, resized, or taken from other sources. JPEG
+re-compression is handled: at most 6.24\% at the matched threshold. Resizing
+is not: at the matched threshold a $32\to24\to32$ resize raises v2-LR's false
+alarms to 35.01\% (2.02\% at 0.5), and the resizing methods never used in any
+training give 30.12--41.46\% (Table~\ref{tab:m4fa} in
+Appendix~\ref{app:variants}), so resized CIFAKE images give 30--41\% in all.
+Downscaled photographs from other sources --- GenImage, and Food-101, a source
+never used anywhere else in the project --- are flagged 99.74--100.00\% at the
+matched threshold and 94.79--98.67\% even at 0.5. The last column gives a
+likely reason: the median embedding shift under JPEG 75 is
+$1.7\times10^{-5}$ on pristine images, 0.014013 after resizing and 0.088054 on
+GenImage.
+
+\begin{table}[htbp]
+\centering
+\caption{False alarms (\%) on clean images that were processed or come from
+other sources, with the median embedding shift under JPEG 75.}
+\label{tab:tablem2}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{v1}} & \multicolumn{2}{c}{\textbf{v2-LR}} & \textbf{Median} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Clean images} & $n$ & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} & $\Delta_e^{J_{75}}$ \\
+\midrule
+CIFAKE, pristine PNG            & 19{,}000 & 1.59  & 1.59  & 0.00  & 1.59  & $1.7\times10^{-5}$ \\
+CIFAKE, JPEG q90                & 19{,}000 & 4.81  & 4.81  & 0.02  & 6.24  & 0.00368 \\
+CIFAKE, JPEG q75                & 19{,}000 & 0.84  & 0.84  & 0.00  & 1.04  & 0.0 \\
+CIFAKE, JPEG q50                & 19{,}000 & 7.07  & 7.07  & 0.00  & 0.05  & 0.001048 \\
+CIFAKE, resized $32\to24\to32$  & 19{,}000 & 21.06 & 21.06 & 2.02  & 35.01 & 0.014013 \\
+GenImage, all                   & 7{,}000  & 60.03 & 60.03 & 94.79 & 99.74 & 0.088054 \\
+\quad real only (ImageNet)      & 3{,}500  & 64.94 & 64.94 & 96.26 & 99.71 & 0.093824 \\
+\quad generated only            & 3{,}500  & 55.11 & 55.11 & 93.31 & 99.77 & 0.082009 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig8_false_alarms_processed.png}
+\caption[False alarms on processed clean images]{False alarms on clean,
+processed images at both thresholds, with the retrained variant v3. Rows marked
+* use processing never seen in training; rows marked \dag{} are outside the
+detector's scope.}
+\label{fig:scope}
+\end{figure}
+
+\subsection{The threshold trade-off}
+\label{sec:tradeoff}
+
+The two thresholds behave very differently on processed images: on the
+$32\to24\to32$ resize, 35.01\% at the matched threshold against 2.02\% at 0.5.
+The 0.5 threshold is not simply better, however. It is also the threshold the
+orthogonal attack beats most often (Section~\ref{sec:res-adaptive}): 29.49\%
+of images get past both classifier and detector at 0.5, against 5.13\% at the
+matched threshold. The matched threshold therefore trades false alarms on
+processed images for resistance to adaptive attacks, and the prototype uses it
+by default.
+
+Two retrained detectors tried to remove the problem rather than trade it.
+v3, trained with JPEG-compressed and resampled clean images, lowers the resize
+false alarms to 22.91\% at the matched threshold but still flags 99.60\% of
+GenImage. v4, trained additionally with shrunk GenImage-train photographs,
+flags 39.04\% of GenImage at 0.5 and 96.26\% at the matched threshold, at the
+cost of detecting only 6.42\% of Square at $2/255$ at 0.5.
+Appendix~\ref{app:variants} gives both in full. v2-LR is kept as the main
+detector and v3 as an option in the prototype; v4 is recorded only.
+
+% ===========================================================================
+\section{Attacks Aimed at the Detector}
+\label{sec:res-adaptive}
+
+\subsection{PGD then JPEG, and the 10-step detector-aware attack}
+
+Table~\ref{tab:tablen} gives the first two adaptive attacks. Re-saving a PGD
+image as JPEG q75 undoes most of the attack --- the classifier is back to
+96.80\%, 95.70\% and 91.90\% --- and the few images it leaves misclassified
+slip past v2-LR: 0.21\%, 1.03\% and 5.17\% fool both at the matched threshold.
+The detector-aware BPDA attack never gets more than 0.21\% of images past both,
+at any weight or budget. Raising the detector weight makes the attack evade
+the detector more often but fail against the classifier: at $8/255$ the
+classifier's accuracy rises from 55.80\% at $w = 0.01$ to 79.60\% at $w = 1$.
+
+\begin{table}[htbp]
+\centering
+\caption{Attacks aimed at v2-LR (10 steps). ``Fools both'' (\%) is over the
+images the classifier got right before the attack: 968 for the first six rows,
+486 for BPDA.}
+\label{tab:tablen}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+& & & & \multicolumn{3}{c}{\textbf{v2-LR}} \\
+\cmidrule(lr){5-7}
+\textbf{Attack} & $\epsilon$ & \textbf{Clf.\ acc.} & \textbf{v1 fools} & \textbf{Det.\ @m.} & \textbf{Fools @0.5} & \textbf{Fools @m.} \\
+\midrule
+PGD, no evasion      & 2/255 & 0.00  & 0.00 & 100.0 & 0.00 & 0.00 \\
+                     & 4/255 & 0.00  & 0.21 & 100.0 & 0.00 & 0.00 \\
+                     & 8/255 & 0.00  & 2.38 & 100.0 & 0.00 & 0.00 \\
+PGD then JPEG q75    & 2/255 & 96.80 & 0.10 & 1.1   & 0.21 & 0.21 \\
+                     & 4/255 & 95.70 & 1.03 & 1.0   & 1.14 & 1.03 \\
+                     & 8/255 & 91.90 & 4.55 & 1.5   & 5.17 & 5.17 \\
+\midrule
+BPDA, $w = 0.01$     & 2/255 & 75.00 & 0.00 & 50.8  & 0.00 & 0.00 \\
+                     & 4/255 & 63.40 & 0.00 & 84.4  & 0.00 & 0.00 \\
+                     & 8/255 & 55.80 & 2.88 & 95.4  & 0.00 & 0.00 \\
+BPDA, $w = 0.1$      & 2/255 & 82.00 & 0.00 & 47.4  & 0.21 & 0.00 \\
+                     & 4/255 & 73.60 & 0.21 & 84.0  & 0.00 & 0.00 \\
+                     & 8/255 & 66.40 & 3.29 & 94.2  & 0.00 & 0.00 \\
+BPDA, $w = 1$        & 2/255 & 91.40 & 0.00 & 41.0  & 0.00 & 0.00 \\
+                     & 4/255 & 82.80 & 0.62 & 80.8  & 0.00 & 0.00 \\
+                     & 8/255 & 79.60 & 7.41 & 95.0  & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+v1 fools: the share that fools both the classifier and v1, for comparison.
+Det.\ @m.: share of all attacked images v2-LR flags at the matched threshold.
+\end{minipage}
+\end{table}
+
+\subsection{The 100-step orthogonal attack}
+
+The orthogonal attack succeeds where the 10-step attack did not
+(Table~\ref{tab:tablen2}). It misclassifies all 80 images; of the 78 the
+classifier got right beforehand, 23 fool both classifier and v2-LR at the 0.5
+threshold (29.49\%, 95\% CI 20.52--40.38\%) and 4 at the matched threshold
+(5.13\%, 2.01--12.46\%). v3, which the attack did not target, is fooled
+slightly more at 0.5 and slightly less at the matched threshold.
+Figure~\ref{fig:adaptive} sets all the adaptive attacks side by side with their
+intervals.
+
+\begin{table}[htbp]
+\centering
+\caption{The 100-step orthogonal attack aimed at v2-LR, $\epsilon = 8/255$, 80
+images (78 correct before the attack).}
+\label{tab:tablen2}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Detection (\%)}} & \multicolumn{2}{c}{\textbf{Fools both (\%)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Detector} & \textbf{@0.5} & \textbf{@matched} & \textbf{@0.5} & \textbf{@matched} \\
+\midrule
+v1                       & 62.50 & 62.50 & 35.90 & 35.90 \\
+\textbf{v2-LR (targeted)} & 71.25 & 95.00 & 29.49 [20.52, 40.38] & 5.13 [2.01, 12.46] \\
+v3                       & 68.75 & 97.50 & 32.05 & 2.56 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{minipage}{\textwidth}
+\footnotesize
+Classifier accuracy after the attack: 0.00\%; largest pixel change 8/255.
+Brackets: 95\% Wilson intervals.
+\end{minipage}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig9_adaptive_attacks.png}
+\caption[Adaptive attacks with confidence intervals]{Share of images that fool
+both the classifier and v2-LR at $\epsilon = 8/255$, with 95\% Wilson
+intervals; the counts are out of the images the classifier got right.}
+\label{fig:adaptive}
+\end{figure}
+
+% ===========================================================================
+\section{The JPEG Defence on the Final Classifier}
+\label{sec:res-jpeg}
+
+Table~\ref{tab:tablee2} repeats the Stage~1 JPEG experiment on the final
+classifier. Against an unaware attacker the defence restores PGD accuracy from
+0.00\% to 96.85\%, 95.85\% and 90.90\%, and FGSM accuracy to 96.20\%, 91.55\%
+and 70.00\%. It costs nothing on clean images (96.90\% to 97.00\%).
+
+\begin{table}[htbp]
+\centering
+\caption{JPEG q75 defence on the final classifier, unaware attacker, 2{,}000
+images.}
+\label{tab:tablee2}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Images} & \textbf{No defence (\%)} & \textbf{JPEG q75 (\%)} & \textbf{Change (points)} \\
+\midrule
+Clean        & 96.90 & 97.00 & $+0.10$ \\
+FGSM 2/255   & 34.75 & 96.20 & $+61.45$ \\
+FGSM 4/255   & 34.80 & 91.55 & $+56.75$ \\
+FGSM 8/255   & 42.05 & 70.00 & $+27.95$ \\
+PGD 2/255    & 0.00  & 96.85 & $+96.85$ \\
+PGD 4/255    & 0.00  & 95.85 & $+95.85$ \\
+PGD 8/255    & 0.00  & 90.90 & $+90.90$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:tablef2} attacks through the JPEG step with 50-step BPDA PGD, on
+the 1{,}000 held-out images. The defence holds at $2/255$ (96.10\%), weakens
+at $4/255$ (90.70\%) and falls to 51.30\% at $8/255$. Without the JPEG step the
+same adaptive images leave the classifier at 34.10\%, 30.10\% and 26.60\%.
+Unlike Stage~1, the detector does not fall with the defence: v2-LR flags
+99.9--100.0\% of the adaptive images, against 69.4\% for v1 on the probe at
+$8/255$. This attack targets the defence, not the detector.
+Figure~\ref{fig:jpeg} summarises the three conditions.
+
+\begin{table}[htbp]
+\centering
+\caption{The JPEG defence against a BPDA attacker, final classifier, 1{,}000
+held-out images.}
+\label{tab:tablef2}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Accuracy (\%)}} & \multicolumn{2}{c}{\textbf{v2-LR on adaptive (\%)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+$\epsilon$ & \textbf{JPEG, unaware} & \textbf{JPEG, BPDA} & \textbf{No JPEG, BPDA imgs} & \textbf{@0.5} & \textbf{@matched} \\
+\midrule
+2/255 & 96.80 & \textbf{96.10} & 34.10 & 100.0 & 100.0 \\
+4/255 & 95.70 & \textbf{90.70} & 30.10 & 100.0 & 100.0 \\
+8/255 & 91.90 & \textbf{51.30} & 26.60 & 99.9  & 100.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig4_jpeg_defence.png}
+\caption[The JPEG defence under both threat models]{Final classifier under PGD
+with no defence, with JPEG against an unaware attacker, and with JPEG against a
+BPDA attacker.}
+\label{fig:jpeg}
+\end{figure}

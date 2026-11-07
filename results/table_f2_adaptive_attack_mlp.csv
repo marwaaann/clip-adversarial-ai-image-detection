@@ -1,0 +1,4 @@
+eps,"MLP+JPEG, oblivious PGD %","MLP+JPEG, adaptive BPDA PGD %","MLP alone, adaptive images %",max pixel change /255,v2-LR on oblivious PGD @0.5 %,v2-LR on adaptive PGD @0.5 %,v2-LR on oblivious PGD @matched %,v2-LR on adaptive PGD @matched %
+2/255,96.8,96.1,34.1,2.0,100.0,100.0,100.0,100.0
+4/255,95.7,90.7,30.1,4.0,100.0,100.0,100.0,100.0
+8/255,91.9,51.3,26.6,8.0,100.0,99.9,100.0,100.0

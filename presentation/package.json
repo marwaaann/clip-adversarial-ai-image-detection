@@ -1,0 +1,12 @@
+{
+  "name": "major-project-slides",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds presentation/major_project_slides.pptx from build_slides.js.",
+  "scripts": {
+    "build": "node build_slides.js"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  }
+}

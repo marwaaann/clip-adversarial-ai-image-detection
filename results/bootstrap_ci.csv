@@ -1,0 +1,21 @@
+Table,Set,Images,Model,Accuracy %,CI low %,CI high %
+A,CIFAKE test,20000,CNN (minor project),94.53,94.21,94.84
+A,CIFAKE test,20000,CLIP + logistic regression,94.95,94.65,95.26
+D,GenImage ALL,7000,CNN (minor project),53.66,52.49,54.86
+D,GenImage ALL,7000,CLIP + logistic regression,52.57,51.4,53.7
+D,Real,3500,CNN (minor project),45.31,43.66,47.03
+D,Real,3500,CLIP + logistic regression,24.6,23.2,26.0
+D,ADM,500,CNN (minor project),48.4,44.2,52.6
+D,ADM,500,CLIP + logistic regression,63.6,59.2,68.0
+D,BigGAN,500,CNN (minor project),46.2,41.8,50.4
+D,BigGAN,500,CLIP + logistic regression,72.6,68.8,76.4
+D,GLIDE,500,CNN (minor project),59.4,55.0,63.61
+D,GLIDE,500,CLIP + logistic regression,83.2,79.8,86.4
+D,Midjourney,500,CNN (minor project),56.4,52.0,60.6
+D,Midjourney,500,CLIP + logistic regression,83.8,80.4,86.8
+D,SD15,500,CNN (minor project),88.4,85.4,91.2
+D,SD15,500,CLIP + logistic regression,95.6,93.8,97.2
+D,VQDM,500,CNN (minor project),45.8,41.4,50.2
+D,VQDM,500,CLIP + logistic regression,71.6,67.6,75.6
+D,Wukong,500,CNN (minor project),89.4,86.6,92.0
+D,Wukong,500,CLIP + logistic regression,93.4,91.2,95.6

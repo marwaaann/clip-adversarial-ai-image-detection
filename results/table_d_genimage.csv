@@ -1,0 +1,10 @@
+Images,Count,CNN (minor) acc %,CLIP + LogReg acc %
+Real,3500,45.31,24.6
+ADM,500,48.4,63.6
+BigGAN,500,46.2,72.6
+GLIDE,500,59.4,83.2
+Midjourney,500,56.4,83.8
+SD15,500,88.4,95.6
+VQDM,500,45.8,71.6
+Wukong,500,89.4,93.4
+ALL,7000,53.66,52.57

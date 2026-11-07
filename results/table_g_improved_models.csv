@@ -1,0 +1,9 @@
+Model,Overall accuracy %,CI low %,CI high %,FAKE accuracy %,REAL accuracy %,FAKE called REAL,REAL called FAKE,Test images
+CLIP B/32 + logreg (Step 3 baseline),94.95,94.64,95.26,94.7,95.2,530,480,20000
+CNN (minor project baseline),94.53,94.22,94.85,96.7,92.36,330,764,20000
+"CLIP B/32 + logreg (90k train, control)",94.88,94.57,95.18,94.64,95.12,536,488,20000
+CLIP B/32 + MLP head,97.36,97.14,97.58,97.57,97.15,243,285,20000
+CLIP B/16 + logreg,95.28,94.99,95.58,95.19,95.38,481,462,20000
+CLIP B/16 + MLP head,97.34,97.12,97.57,97.44,97.25,256,275,20000
+CLIP fine-tuned (last blocks),97.8,97.6,98.0,98.39,97.21,161,279,20000
+CNN + CLIP ensemble,97.62,97.41,97.84,96.42,98.83,358,117,20000

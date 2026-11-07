@@ -1,0 +1,12 @@
+Feature,v2-LR weight,v3 weight,change
+hf_ratio,-0.012,-0.012,0.0
+confidence,-0.047,0.11,0.157
+entropy,0.247,0.112,-0.135
+jpeg_change,0.551,0.385,-0.166
+jpeg_change_logit,3.151,2.172,-0.979
+blur_change,0.303,0.196,-0.107
+resize_change,0.095,-0.352,-0.447
+cos_jpeg75,5.582,7.939,2.357
+cos_jpeg50,1.593,1.995,0.402
+cos_blur,-0.301,0.69,0.991
+cos_resize,0.347,0.338,-0.009

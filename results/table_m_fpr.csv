@@ -1,0 +1,5 @@
+Detector,Features,"FPR on 20,000 clean %","FPR on 19,000 held-out %",FPR on FAKE %,FPR on REAL %
+v1,4,1.58,1.59,1.7,1.46
+v1+logit,5,1.18,1.18,1.72,0.63
+v2-LR,11,0.0,0.0,0.0,0.0
+v2-MLP,11,0.07,0.07,0.07,0.08

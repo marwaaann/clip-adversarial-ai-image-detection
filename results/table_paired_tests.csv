@@ -1,0 +1,21 @@
+Set,Quantity,Value
+"CIFAKE test (20,000)",Both models right,18160
+"CIFAKE test (20,000)","CLIP right, CNN wrong",830
+"CIFAKE test (20,000)","CNN right, CLIP wrong",746
+"CIFAKE test (20,000)",Both models wrong,264
+"CIFAKE test (20,000)",Disagreements,1576
+"CIFAKE test (20,000)",McNemar exact p,0.0365
+"CIFAKE test (20,000)",CLIP AUROC,0.9896
+CLIP embeddings (train),Class-mean cosine similarity,0.9910
+CLIP embeddings (test),Class-mean cosine similarity,0.9910
+"GenImage ALL (7,000)",CNN FAKE accuracy %,62.00
+"GenImage ALL (7,000)",CNN REAL accuracy %,45.31
+"GenImage ALL (7,000)",CNN Overall accuracy %,53.66
+"GenImage ALL (7,000)",CNN Predicted FAKE %,58.34
+"GenImage ALL (7,000)",CLIP FAKE accuracy %,80.54
+"GenImage ALL (7,000)",CLIP REAL accuracy %,24.60
+"GenImage ALL (7,000)",CLIP Overall accuracy %,52.57
+"GenImage ALL (7,000)",CLIP Predicted FAKE %,77.97
+"GenImage ALL (7,000)",CNN lead over CLIP (pp),1.09
+"GenImage ALL (7,000)",McNemar exact p,0.1280
+"GenImage fakes (3,500)",McNemar exact p,5.165e-93

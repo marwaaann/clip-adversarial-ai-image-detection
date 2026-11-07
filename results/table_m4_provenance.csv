@@ -1,0 +1,6 @@
+Item,Value
+rows_streamed,2001
+collected,2000
+skipped_overlap_with_test,0
+skipped_internal_duplicate,0
+per_generator,"{'Real': 1000, 'ADM': 143, 'BigGAN': 143, 'GLIDE': 143, 'Midjourney': 143, 'SD15': 143, 'VQDM': 143, 'Wukong': 142}"

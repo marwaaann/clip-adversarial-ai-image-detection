@@ -1,0 +1,4 @@
+Subset,n,CNN accuracy %,CLIP accuracy %
+All test images,20000,94.53,94.08
+Also in the training set,378,98.41,95.24
+Not in the training set,19622,94.46,94.06

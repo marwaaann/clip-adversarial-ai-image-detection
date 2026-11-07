@@ -1,0 +1,12 @@
+Feature,In v1?,Single-feature AUROC,v2-LR weight,v2-MLP permutation drop
+cos_jpeg75,no,1.0,5.582,0.051
+jpeg_change_logit,no,0.989,3.151,0.0126
+cos_jpeg50,no,0.987,1.593,0.0056
+jpeg_change,yes,0.956,0.551,0.0001
+cos_resize,no,0.864,0.347,0.0
+entropy,yes,0.799,0.247,0.0
+cos_blur,no,0.787,-0.301,0.0
+confidence,yes,0.779,-0.047,0.0
+blur_change,no,0.652,0.303,-0.0
+resize_change,no,0.602,0.095,0.0
+hf_ratio,yes,0.51,-0.012,-0.0

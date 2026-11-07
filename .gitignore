@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------- datasets
+# 120,000 CIFAKE images + 7,000 GenImage images, about 0.28 GB.
+# Rebuild with:  python step1_download_datasets.py
+data_cifake/
+data_genimage_test/
+
+# ---------------------------------------------------------------- large artifacts
+# Git has no size-based rule, so the big files are named explicitly.
+#   clip_features.npz   247 MB  -> python step2_extract_features.py
+#   clip_adv_images.pt  172 MB  -> python step4_attacks.py
+#   clip_adv_bpda.pt     74 MB  -> python step8_adaptive_attack.py
+#   phase4/mlp_adv_images.pt  172 MB  -> python phase4_a_detector_v1.py
+#   phase4/mlp_adv_bpda.pt    37 MB  -> python phase5_f2_bpda.py
+# Everything else in results/ is small and IS tracked: the CSV tables, the figures,
+# ALL_RESULTS.md, the trained heads (clip_logreg_head.npz, attack_detector.joblib)
+# and the attack subset indices. The ** in the patterns below also covers the
+# archived copies under results/v1_gelu/.
+results/**/*.pt
+# ...with one exception. Phase 3f selected CLIP B/32 (frozen) + MLP head as the
+# project's final classifier, so its 1.0 MB head IS tracked: without it neither the
+# prototype nor Phase 4's detector can be rebuilt. The 351 MB fine-tuned encoder
+# (finetuned_clip.pt) stays ignored -- it was evaluated and not chosen.
+!results/phase3/mlp_head.pt
+# clip_features.npz and the Phase 3 backbones' feature caches (clip_features_b16.npz
+# and friends), each ~250 MB. Rebuild them with step2_extract_features.py or the
+# matching improve_*.py script.
+results/**/clip_features*.npz
+
+# ---------------------------------------------------------------- node
+# presentation/ builds the .pptx with pptxgenjs. package.json and package-lock.json
+# ARE tracked (they pin the version); the installed tree is not.
+node_modules/
+
+# ---------------------------------------------------------------- python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------- environments
+.venv/
+venv/
+env/
+
+# ---------------------------------------------------------------- editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------- streamlit
+# .streamlit/config.toml IS tracked (it is the app's light theme).
+# Only secrets would be private:
+.streamlit/secrets.toml
+
+# ---------------------------------------------------------------- latex build artifacts
+*.aux
+*.bbl
+*.blg
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+

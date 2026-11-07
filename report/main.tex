@@ -1,0 +1,363 @@
+% ---------------------------------------------------------------------------
+% B.Tech Major Project Report
+% Detection of Adversarial Attacks in AI-Generated Images
+% Using a CLIP-Based Model
+%
+% Build: pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+%
+% RULE FOR EVERY NUMBER: it must come from results/ALL_RESULTS.md or the CSV
+% files in results/. Do not round differently, and do not invent.
+%
+% TODO before printing: roll numbers on the title page, the signed certificate,
+% and the date on the declaration.
+% ---------------------------------------------------------------------------
+\documentclass[a4paper,12pt,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in,left=1.4in]{geometry}   % extra left margin for binding
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+
+% Code-listing styles, used in Appendix B
+\definecolor{lstkw}{rgb}{0.00,0.30,0.60}
+\definecolor{lstcm}{rgb}{0.40,0.45,0.40}
+\definecolor{lststr}{rgb}{0.55,0.15,0.15}
+\lstdefinestyle{py}{%
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{lstkw}\bfseries,
+  commentstyle=\color{lstcm}\itshape,
+  stringstyle=\color{lststr},
+  numbers=left,
+  numberstyle=\ttfamily\tiny\color{gray},
+  numbersep=7pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray},
+  framesep=4pt,
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=8pt, belowskip=8pt,
+}
+\lstdefinestyle{sh}{%
+  basicstyle=\ttfamily\scriptsize,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray},
+  framesep=4pt,
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=8pt, belowskip=8pt,
+}
+\renewcommand{\lstlistingname}{Listing}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\leftmark}}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\newcommand{\reporttitle}{Detection of Adversarial Attacks in
+AI-Generated Images Using a CLIP-Based Model}
+
+\begin{document}
+
+% ===========================================================================
+% TITLE PAGE
+% ===========================================================================
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+{\Large\bfseries \reporttitle \par}
+\vspace{1.2cm}
+{\large A Major Project Report \par}
+\vspace{0.4cm}
+{\normalsize submitted in partial fulfilment of the requirements \\
+for the award of the degree of \par}
+\vspace{0.6cm}
+{\large\bfseries Bachelor of Technology \par}
+\vspace{0.3cm}
+{\normalsize in \par}
+\vspace{0.3cm}
+{\large\bfseries Computer Science and Engineering \par}
+\vspace{1.2cm}
+{\normalsize\itshape Submitted by \par}
+\vspace{0.5cm}
+{\large
+\begin{tabular}{ll}
+Marwan Shafi        & (Roll No.\ \rule{3.2cm}{0.4pt}) \\[6pt]
+Anamika Ajithkumar  & (Roll No.\ \rule{3.2cm}{0.4pt}) \\
+\end{tabular}\par}
+\vspace{1.2cm}
+{\normalsize\itshape Under the supervision of \par}
+\vspace{0.4cm}
+{\large\bfseries Dr.\ Bhoopesh Singh Bhati \par}
+\vspace{1.8cm}
+{\large\bfseries Department of Computer Science and Engineering \\[4pt]
+Indian Institute of Information Technology Sonepat \\[4pt]
+Sonepat, Haryana, India \par}
+\vspace{1.0cm}
+{\normalsize \rule{4cm}{0.4pt} \\ Academic Year \par}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+% ===========================================================================
+% CERTIFICATE
+% ===========================================================================
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+\thispagestyle{plain}
+
+This is to certify that the project report entitled \textbf{``\reporttitle''}
+submitted by \textbf{Marwan Shafi} (Roll No.\ \rule{2.5cm}{0.4pt}) and
+\textbf{Anamika Ajithkumar} (Roll No.\ \rule{2.5cm}{0.4pt}) to the Department
+of Computer Science and Engineering, Indian Institute of Information Technology
+Sonepat, is a record of bona fide work carried out by them under my supervision
+and guidance, in partial fulfilment of the requirements for the award of the
+degree of Bachelor of Technology in Computer Science and Engineering.
+
+\vspace{0.5cm}
+To the best of my knowledge, the work reported here has not been submitted to
+any other institute or university for the award of any degree or diploma.
+
+\vspace{2.5cm}
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{Dr.\ Bhoopesh Singh Bhati}\\
+Supervisor\\
+Dept.\ of Computer Science and Engineering\\
+IIIT Sonepat
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{Head of the Department}\\
+Dept.\ of Computer Science and Engineering\\
+IIIT Sonepat
+\end{minipage}
+
+\vspace{2cm}
+\noindent Place: \rule{4cm}{0.4pt} \hfill Date: \rule{4cm}{0.4pt}
+
+% ===========================================================================
+% DECLARATION
+% ===========================================================================
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+\thispagestyle{plain}
+
+We hereby declare that the work presented in this report, entitled
+\textbf{``\reporttitle''}, is our own work carried out under the supervision of
+Dr.~Bhoopesh Singh Bhati, Department of Computer Science and Engineering,
+Indian Institute of Information Technology Sonepat.
+
+\vspace{0.4cm}
+We further declare that:
+
+\begin{itemize}
+\item the work has not been submitted, in whole or in part, for any other
+degree or diploma at this or any other institution;
+\item all sources of information and prior work have been acknowledged and
+cited in the references;
+\item all experimental results reported here were produced by the code we
+wrote, and every numerical value in this report is reproducible from the
+scripts and saved result files described in Chapter~\ref{ch:implementation}
+and Appendix~\ref{app:repro};
+\item where a result did not support our initial hypothesis, we have reported
+it as measured rather than adjusting it.
+\end{itemize}
+
+\vspace{2.5cm}
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{Marwan Shafi}\\
+Roll No.\ \rule{2.5cm}{0.4pt}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{Anamika Ajithkumar}\\
+Roll No.\ \rule{2.5cm}{0.4pt}
+\end{minipage}
+
+\vspace{2cm}
+\noindent Place: \rule{4cm}{0.4pt} \hfill Date: \rule{4cm}{0.4pt}
+
+% ===========================================================================
+% ACKNOWLEDGEMENT
+% ===========================================================================
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+\thispagestyle{plain}
+
+We thank our supervisor, Dr.~Bhoopesh Singh Bhati, for his guidance throughout
+this project. His insistence that a negative result is still a result shaped
+the direction of this work: when our central hypothesis failed, he encouraged
+us to report the failure carefully rather than search for a framing that hid
+it. That decision became the most interesting part of the project.
+
+We thank the Department of Computer Science and Engineering, Indian Institute
+of Information Technology Sonepat, for the computational resources used in
+this work, and the faculty of the department for the foundation in machine
+learning and computer vision on which this project rests.
+
+We also acknowledge the authors of the open datasets and software this project
+depends on: the CIFAKE and GenImage datasets, the OpenCLIP implementation of
+CLIP, the \texttt{torchattacks} library, and the PyTorch and scikit-learn
+projects.
+
+Finally, we thank our families and friends for their patience during the long
+runs that produced the results in Chapter~\ref{ch:results}.
+
+\vspace{1.5cm}
+\noindent\textbf{Marwan Shafi}\\
+\noindent\textbf{Anamika Ajithkumar}
+
+% ===========================================================================
+% ABSTRACT
+% ===========================================================================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\thispagestyle{plain}
+
+Detectors for AI-generated images are themselves vulnerable to adversarial
+perturbation: an attacker who wants a generated image accepted as genuine need
+only add a change too small to see. This project asks whether such an attack
+can be withstood by a CLIP-based detector and, when it cannot, whether it can
+be recognised from the suspect image alone, with no access to the clean
+original and with a measured false-alarm rate.
+
+The classifier is a frozen CLIP ViT-B/32 encoder with a small MLP head. It
+reaches 97.36\% on the 20{,}000 CIFAKE test images, against 94.53\% for the
+convolutional network of the preceding minor project and 94.95\% for a linear
+probe on the same encoder. Higher accuracy brought no robustness: projected
+gradient descent at a perturbation of two grey levels out of 255 reduces it to
+0.00\%, and every CLIP-based variant attacked, including a partly fine-tuned
+encoder at 97.80\%, stays at 3.10\% or below, while the convolutional network
+keeps 51.65\%.
+
+The main contribution is a reference-free attack detector, v2-LR: a logistic
+regression on eleven features that measure how the classifier's output and
+CLIP embedding move under mild re-compression, blurring and resizing. Trained
+on clean and FGSM images only, at a threshold set for a 1.59\% false-alarm rate
+it detects at least 99.28\% of successful attacks from five methods it never
+saw, including the black-box Square attack, across three data splits. Its
+limits are measured too. It is valid only for native $32\times32$ images: at
+that threshold it flags 30--41\% of resized clean images and up to 100\% of
+downscaled photographs, and two retrained variants did not remove this. A
+10-step attack aimed at the detector gets at most 0.21\% of images past both
+classifier and detector, but a 100-step orthogonal attack gets 5.13\% past at
+that threshold (95\% CI 2.01--12.46\%) and 29.49\% at the default 0.5
+threshold. JPEG re-compression restores 90.90--96.85\% accuracy against an
+unaware attacker at no clean cost, but an adaptive attacker cuts it to 51.30\%
+at eight grey levels.
+
+The conclusion is that, for this task, a stronger representation does not
+bring robustness, but the attack can be recognised from the image alone, on the
+images the detector was designed for and against attackers who are not
+unlimited. Detection is a useful layer of defence, not a guarantee.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} adversarial examples, adversarial attack detection,
+adaptive attacks, AI-generated image detection, vision-language models, CLIP.
+
+% ===========================================================================
+% CONTENTS
+% ===========================================================================
+\tableofcontents
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\thispagestyle{plain}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Expansion} \\
+\midrule
+ADM      & Ablated Diffusion Model \\
+AI       & Artificial Intelligence \\
+APGD     & Auto Projected Gradient Descent \\
+AUROC    & Area Under the Receiver Operating Characteristic curve \\
+BIM      & Basic Iterative Method \\
+BPDA     & Backward Pass Differentiable Approximation \\
+CI       & Confidence Interval \\
+CIFAKE   & CIFAR-10 / AI-generated image dataset \\
+CLIP     & Contrastive Language--Image Pre-training \\
+CNN      & Convolutional Neural Network \\
+CUDA     & Compute Unified Device Architecture \\
+FFT      & Fast Fourier Transform \\
+FGSM     & Fast Gradient Sign Method \\
+FPR      & False-Positive Rate \\
+GAN      & Generative Adversarial Network \\
+GPU      & Graphics Processing Unit \\
+JPEG     & Joint Photographic Experts Group (image format) \\
+LR       & Logistic Regression \\
+MI-FGSM  & Momentum Iterative Fast Gradient Sign Method \\
+MLP      & Multi-Layer Perceptron \\
+PGD      & Projected Gradient Descent \\
+ReLU     & Rectified Linear Unit \\
+RGB      & Red, Green, Blue \\
+ROC      & Receiver Operating Characteristic \\
+SD       & Stable Diffusion \\
+ViT      & Vision Transformer \\
+VRAM     & Video Random Access Memory \\
+VQDM     & Vector Quantised Diffusion Model \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\pagenumbering{arabic}
+
+% ===========================================================================
+% CHAPTERS
+% ===========================================================================
+\include{chapters/ch1_introduction}
+\include{chapters/ch2_literature}
+\include{chapters/ch3_background}
+\include{chapters/ch4_minor}
+\include{chapters/ch5_methodology}
+\include{chapters/ch6_implementation}
+\include{chapters/ch7_results}
+\include{chapters/ch8_discussion}
+\include{chapters/ch9_conclusion}
+
+% ===========================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\addcontentsline{toc}{chapter}{References}
+
+\appendix
+\include{chapters/appendix}
+
+\end{document}

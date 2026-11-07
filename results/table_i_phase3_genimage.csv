@@ -1,0 +1,6 @@
+Model,Overall acc %,FAKE acc %,REAL acc %,Predicted FAKE %,AUROC
+CLIP B/32 fine-tuned,52.31,78.8,25.83,76.49,0.583
+CLIP B/32 + MLP head,53.29,76.23,30.34,72.94,0.582
+CNN + CLIP MLP ensemble,55.79,63.49,48.09,57.7,0.59
+CLIP B/32 + logreg (baseline),52.57,80.54,24.6,77.97,0.573
+CNN (minor project),53.66,62.0,45.31,58.34,0.569

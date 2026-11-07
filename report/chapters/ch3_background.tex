@@ -1,0 +1,293 @@
+\chapter{Background Theory}
+\label{ch:background}
+
+This chapter sets out the theory needed to follow the rest of the report. It
+assumes familiarity with supervised learning and gradient descent, but not with
+vision transformers or adversarial machine learning.
+
+\section{Convolutional Neural Networks}
+
+A convolutional neural network processes an image through layers that apply
+small learned filters across the spatial extent of their input. A convolutional
+layer with $C_{\text{in}}$ input channels and $C_{\text{out}}$ output channels
+using $k \times k$ filters computes, for output channel $j$,
+\begin{equation}
+y_j = b_j + \sum_{i=1}^{C_{\text{in}}} W_{ij} * x_i ,
+\end{equation}
+where $*$ denotes two-dimensional convolution, $W_{ij}$ is a $k \times k$
+kernel and $b_j$ a bias. Three properties follow. Each output depends only on a
+local neighbourhood of the input; the same filter is applied at every position,
+so the number of parameters does not grow with image size; and the learned
+features are translation-equivariant.
+
+Convolutional layers are interleaved with pointwise non-linearities, almost
+always the rectified linear unit $\mathrm{ReLU}(x) = \max(0, x)$, and with
+pooling layers that reduce spatial resolution. Max pooling over $2 \times 2$
+windows halves each spatial dimension and keeps the strongest response in each
+window, which both reduces computation and gives a degree of invariance to
+small translations. After several such blocks the feature map is flattened and
+passed to fully connected layers that produce the output logits.
+
+Dropout is used during training as a regulariser: on each forward pass a random
+fraction $p$ of activations is set to zero, which discourages the network from
+relying on any single unit. At evaluation time dropout is disabled.
+
+For a two-class problem the network outputs two logits $z_0, z_1$, converted to
+probabilities by the softmax function
+\begin{equation}
+p_k = \frac{\exp(z_k)}{\sum_j \exp(z_j)} ,
+\end{equation}
+and trained by minimising the cross-entropy between $\mathbf{p}$ and the
+one-hot label.
+
+\section{Vision Transformers and CLIP}
+
+\subsection{The vision transformer}
+
+The Vision Transformer \cite{dosovitskiy2021vit} applies the transformer
+architecture, developed for text, to images. An input image is divided into
+non-overlapping square patches; each patch is flattened and projected linearly
+into a $d$-dimensional token. A learned positional embedding is added so the
+model knows where each patch came from, and a special classification token is
+prepended. The resulting sequence passes through a stack of transformer blocks,
+each containing multi-head self-attention followed by a feed-forward network,
+with residual connections and layer normalisation.
+
+Self-attention computes, for queries $Q$, keys $K$ and values $V$ derived from
+the token sequence,
+\begin{equation}
+\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V ,
+\end{equation}
+which lets every patch attend to every other patch directly, rather than only
+to its spatial neighbours as in a convolutional network.
+
+The naming convention matters for this project. In \textbf{ViT-B/32}, ``B''
+denotes the base model size and ``32'' the patch side length in pixels. A
+$224 \times 224$ input therefore yields $(224/32)^2 = 49$ patches. This becomes
+important in Chapter~\ref{ch:discussion}: when a $32 \times 32$ image is
+upsampled to $224 \times 224$, each patch covers roughly five pixels of the
+original image, so the representation available to the model is coarse.
+
+\subsection{CLIP}
+
+CLIP \cite{radford2021clip} trains an image encoder and a text encoder jointly
+on a very large corpus of image--caption pairs. For a batch of $N$ pairs it
+computes image embeddings $\mathbf{u}_i$ and text embeddings $\mathbf{v}_j$ and
+maximises the cosine similarity of matched pairs relative to all mismatched
+pairs, using a symmetric contrastive loss over the similarity matrix
+\begin{equation}
+s_{ij} = \frac{\mathbf{u}_i \cdot \mathbf{v}_j}
+              {\lVert \mathbf{u}_i \rVert \, \lVert \mathbf{v}_j \rVert} \cdot \tau^{-1},
+\end{equation}
+with $\tau$ a learned temperature.
+
+Because the supervision is natural-language captions rather than a fixed label
+set, the resulting image representation is general rather than task-specific.
+This is why a \emph{linear probe} works: one freezes the encoder, extracts a
+fixed-length embedding for each image, and fits a simple classifier on those
+embeddings. The number of trained parameters is tiny, and the encoder cannot
+overfit to the downstream dataset because it is never updated.
+
+\subsection{Logistic regression as the probe}
+
+For a $d$-dimensional embedding $\mathbf{x}$, logistic regression computes a
+score $z = \mathbf{w}^{\top}\mathbf{x} + b$ and predicts the positive class when
+$z > 0$. It is fitted by minimising the regularised negative log-likelihood. In
+this project $d = 512$, so the probe has $512 + 1 = 513$ parameters.
+
+A practical detail used in Chapter~\ref{ch:methodology}: it is common to
+standardise features before fitting, replacing $x_i$ by
+$(x_i - \mu_i)/\sigma_i$. Because this is itself an affine transformation, the
+scaler can afterwards be folded into the weights,
+\begin{equation}
+\mathbf{w}' = \frac{\mathbf{w}}{\boldsymbol{\sigma}}, \qquad
+b' = b - \sum_i \frac{w_i \mu_i}{\sigma_i} ,
+\end{equation}
+so that the deployed classifier is a single linear layer operating on raw
+embeddings. This matters because the attacks in this project must differentiate
+through the entire pipeline.
+
+\subsection{A small multi-layer perceptron as the head}
+
+A linear probe can only draw a flat decision boundary in embedding space. A
+multi-layer perceptron (MLP) adds one or more hidden layers with a non-linear
+activation, here $h = \mathrm{ReLU}(W_1 \mathbf{x} + \mathbf{b}_1)$ followed by
+$\mathbf{z} = W_2 h + \mathbf{b}_2$, so it can bend the boundary around the
+data. The encoder stays frozen; only the head is trained. The final classifier
+of this project uses one hidden layer of 512 units
+(Chapter~\ref{ch:methodology}).
+
+\section{Adversarial Attacks}
+
+\subsection{The threat model}
+
+An adversarial example is an input $x' $ close to a legitimate input $x$ that
+the model classifies differently. Closeness is measured by a norm; this project
+uses the $\ell_\infty$ norm,
+\begin{equation}
+\lVert x' - x \rVert_\infty = \max_i |x'_i - x_i| \le \epsilon ,
+\end{equation}
+which bounds how far \emph{any single pixel} may move. With pixels scaled to
+$[0,1]$, a budget of $\epsilon = 8/255$ permits each pixel to change by at most
+eight grey levels out of 255.
+
+This project assumes a \textbf{white-box} attacker with full access to the
+model's architecture, weights and gradients. This is the strongest standard
+assumption and the appropriate one for measuring worst-case robustness.
+
+\subsection{FGSM}
+
+The Fast Gradient Sign Method \cite{goodfellow2015fgsm} takes a single step in
+the direction that most increases the loss:
+\begin{equation}
+x' = \mathrm{clip}_{[0,1]}\bigl( x + \epsilon \cdot \mathrm{sign}(\nabla_x L(f(x), y)) \bigr).
+\end{equation}
+The gradient is taken with respect to the \emph{input}, not the weights, which
+is the conceptual inversion at the heart of adversarial machine learning. Only
+the sign is used, so every pixel moves by exactly $\epsilon$, placing $x'$ at a
+corner of the $\ell_\infty$ ball.
+
+FGSM is a linear approximation of the loss surface. It is fast and often
+effective, but a single large step can overshoot when the loss is not locally
+linear, a phenomenon observed directly in Chapter~\ref{ch:results}.
+
+\subsection{PGD}
+
+Projected Gradient Descent \cite{madry2018pgd} replaces the single step with
+$T$ smaller ones, projecting back into the feasible set after each:
+\begin{equation}
+x^{(t+1)} = \Pi_{\mathcal{B}_\epsilon(x)}\Bigl( x^{(t)} + \alpha \cdot
+\mathrm{sign}\bigl(\nabla_x L(f(x^{(t)}), y)\bigr) \Bigr),
+\end{equation}
+where $\alpha$ is the step size and $\Pi$ projects onto the $\epsilon$-ball
+around $x$ intersected with $[0,1]$. The starting point $x^{(0)}$ is drawn
+uniformly from inside the ball, which helps escape poor local optima.
+
+Because the gradient is re-evaluated at each step, PGD follows the curvature of
+the loss surface rather than assuming it is flat. At equal $\epsilon$ it is
+substantially stronger than FGSM, and it is widely treated as a standard
+first-order benchmark.
+
+\subsection{Further attacks}
+
+Four more attacks are used to test whether the attack detector generalises.
+\textbf{BIM} \cite{kurakin2017physical} is iterated FGSM without PGD's random
+start. \textbf{MI-FGSM} \cite{dong2018momentum} accumulates a momentum term
+over the iterations, which changes the direction the perturbation takes.
+\textbf{APGD-CE} \cite{croce2020autoattack} adapts its step size during the
+run and restarts from the best point found. \textbf{Square}
+\cite{andriushchenko2020square} is a black-box attack: it never computes a
+gradient, but proposes random square-shaped changes and keeps those that
+lower the model's confidence in the true class, using only the model's output.
+Its perturbations are sparse coloured patches rather than the smooth noise of
+the gradient attacks.
+
+\subsection{Transferability}
+
+Perturbations computed against one model sometimes fool another
+\cite{papernot2016transfer}. This matters practically because it enables
+black-box attacks: an adversary without access to the target can attack a
+surrogate and transfer the result. Chapter~\ref{ch:results} includes a transfer
+experiment for this reason.
+
+\subsection{BPDA}
+
+Some defences place a non-differentiable operation in front of the classifier.
+JPEG compression is one: it involves quantisation, which has zero gradient
+almost everywhere. A naive attacker is then stuck, because the gradient carries
+no information.
+
+Athalye \emph{et al.} \cite{athalye2018obfuscated} observed that this does not
+make the model robust; it merely obscures the gradient. Their Backward Pass
+Differentiable Approximation replaces the awkward operation $g$ with a
+differentiable approximation on the backward pass only. When $g(x) \approx x$,
+as is true of mild JPEG compression, the identity is a good approximation, and
+the attack is implemented in one line:
+\begin{equation}
+\tilde{g}(x) = x + \bigl( g(x) - x \bigr)_{\text{detached}} ,
+\end{equation}
+where ``detached'' means the term is treated as a constant by the
+differentiation machinery. The forward value is exactly $g(x)$, so the attacker
+optimises the true deployed pipeline; the gradient is that of the identity, so
+useful gradient information flows.
+
+\subsection{Attacking a classifier and a detector together}
+
+When a detector guards the classifier, the attacker must make the image
+misclassified \emph{and} keep the detector's score low. The direct approach
+minimises a weighted sum, $L_{\mathrm{clf}} + w \cdot s_{\mathrm{det}}$. The
+two gradients often point in conflicting directions, so the sum can stall.
+Orthogonal projected gradient descent \cite{bryniarski2021orthogonal} instead
+alternates: while the image is classified correctly it steps along the
+classifier gradient $g_c$, and once it is misclassified it steps along the
+detector gradient $g_d$ with its component along $g_c$ removed,
+\begin{equation}
+g_d^{\perp} = g_d - \frac{g_d \cdot g_c}{\lVert g_c \rVert^2}\, g_c ,
+\end{equation}
+so that lowering the detector's score does not, to first order, undo the
+misclassification.
+
+\section{Evaluation Metrics}
+
+\subsection{Accuracy and the chance baseline}
+
+Accuracy is the fraction of correct predictions. It is interpretable only
+relative to the class balance: on the perfectly balanced datasets used here,
+50\% is the chance level, so a reported 53\% is barely better than guessing.
+
+\subsection{The confusion matrix}
+
+For two classes the confusion matrix records true positives, false positives,
+true negatives and false negatives. It reveals the \emph{structure} of a
+model's errors, which accuracy alone hides: two models with identical accuracy
+may differ in whether they tend to miss fakes or to accuse genuine images.
+
+\subsection{Detection rate, false-positive rate and AUROC}
+
+For the attack detector, the detection rate is the fraction of attacked images
+flagged, and the false-positive rate is the fraction of clean images wrongly
+flagged. Neither is meaningful alone: a detector that flags every input
+achieves a perfect detection rate by construction. This is precisely the flaw
+identified in Chapter~\ref{ch:minor}.
+
+The ROC curve plots detection rate against false-positive rate as the decision
+threshold varies, and the area under it (AUROC) summarises the curve in a
+single threshold-free number. AUROC has a direct interpretation: it is the
+probability that a randomly chosen attacked image receives a higher score than
+a randomly chosen clean one. A value of 0.5 corresponds to guessing, and 1.0 to
+perfect separation. AUROC is used in Chapter~\ref{ch:results} to resolve a case
+where two models' accuracies disagree about which is better because their
+decision thresholds sit in different places.
+
+\subsection{McNemar's exact test}
+
+When two models are evaluated on the \emph{same} test set, their errors are
+correlated, and comparing the two accuracies as though they were independent
+discards that information. McNemar's test conditions on the images where the
+models disagree. If $b$ is the number that model~A gets right and model~B
+wrong, and $c$ the reverse, the null hypothesis of equal performance implies
+each discordant pair is equally likely to fall either way, so $b \sim
+\mathrm{Binomial}(b + c, 0.5)$. The exact test computes the two-sided binomial
+probability directly.
+
+\subsection{Bootstrap confidence intervals}
+
+An accuracy measured on a finite test set is an estimate. The percentile
+bootstrap quantifies the uncertainty: the per-image correctness vector is
+resampled with replacement $B$ times, the accuracy recomputed for each
+resample, and the 2.5th and 97.5th percentiles taken as a 95\% interval. This
+captures sampling variability over the test set; it does \emph{not} capture
+variability arising from retraining with a different seed, a limitation stated
+in Chapter~\ref{ch:conclusion}.
+
+\subsection{Wilson intervals for small samples}
+
+Some rates in this project rest on few images, for example 23 of 78. For a
+proportion $\hat p = k/n$ the Wilson score interval,
+\begin{equation}
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} +
+\frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \qquad z = 1.96,
+\end{equation}
+is preferred to the simple normal approximation because it stays inside
+$[0,1]$ and remains sensible when $k = 0$, where the normal interval collapses
+to a single point.

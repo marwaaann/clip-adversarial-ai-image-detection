@@ -537,7 +537,7 @@ If you use this code or these results, please cite the project:
 @misc{shafi2026clipdetect,
   title  = {Detection of Adversarial Attacks in AI-Generated Images
             Using a CLIP-Based Model},
-  author = {Shafi, Marwan and Ajithkumar, Anamika and Bhati, Bhoopesh Singh},
+  author = {Shafi, Marwan and {Ajith Kumar}, Anamika and Bhati, Bhoopesh Singh},
   year   = {2026},
   note   = {B.Tech Major Project, Indian Institute of Information Technology Sonepat},
   url    = {https://github.com/marwaaann/clip-adversarial-ai-image-detection}
@@ -575,7 +575,7 @@ here.
 **Marwan Shafi** — Indian Institute of Information Technology Sonepat, Computer Science and
 Engineering.
 
-**Anamika Ajithkumar** — Indian Institute of Information Technology Sonepat, Computer
+**Anamika Ajith Kumar** — Indian Institute of Information Technology Sonepat, Computer
 Science and Engineering.
 
 Supervisor: **Dr. Bhoopesh Singh Bhati**.

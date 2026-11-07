@@ -35,7 +35,7 @@ const THEME = {
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";           // 13.333 x 7.5 in, 16:9
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.author = "Marwan Shafi; Anamika Ajithkumar";
+pres.author = "Marwan Shafi; Anamika Ajith Kumar";
 pres.title = "Detection of Adversarial Attacks in AI-Generated Images Using a CLIP-Based Model";
 
 const W = 13.333, H = 7.5, M = 0.7;          // slide size and margin
@@ -113,7 +113,7 @@ s.addText("Using a CLIP-Based Model  \u00b7  a reference-free, single-image atta
   { x: M, y: 4.15, w: W - 2 * M, h: 0.45, isTextBox: true, fontSize: 18, color: "93C5FD", margin: 0 });
 s.addText([
   { text: "Marwan Shafi", options: { bold: true, breakLine: true } },
-  { text: "Anamika Ajithkumar", options: { bold: true, breakLine: true } },
+  { text: "Anamika Ajith Kumar", options: { bold: true, breakLine: true } },
   { text: "Supervisor: Dr. Bhoopesh Singh Bhati", options: { breakLine: true } },
   { text: "Dept. of Computer Science and Engineering", options: { breakLine: true } },
   { text: "Indian Institute of Information Technology Sonepat", options: {} },
@@ -532,7 +532,7 @@ s.addText("Thank you", { placeholder: "title" });
 s.addText("Questions?", { x: M, y: 4.2, w: 6.0, h: 0.6, isTextBox: true, fontSize: 24,
   color: "93C5FD", margin: 0 });
 s.addText([
-  { text: "Marwan Shafi  ·  Anamika Ajithkumar", options: { breakLine: true } },
+  { text: "Marwan Shafi  ·  Anamika Ajith Kumar", options: { breakLine: true } },
   { text: "Supervisor: Dr. Bhoopesh Singh Bhati", options: { breakLine: true } },
   { text: "IIIT Sonepat  ·  Department of Computer Science and Engineering", options: {} },
 ], { x: M, y: 5.3, w: 9.0, h: 1.3, isTextBox: true, fontSize: 15, color: "CBD5E1",

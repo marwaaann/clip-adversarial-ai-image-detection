@@ -159,6 +159,7 @@ ViT-B/16 embeddings chose 256 hidden units (validation 97.62\%), against
 \caption{MLP-head search on the validation split (top five of sixteen).}
 \label{tab:mlpsearch}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Hidden units} & \textbf{Dropout} & \textbf{Weight decay} & \textbf{Best epoch} & \textbf{Val.\ acc.\ (\%)} \\
@@ -170,6 +171,7 @@ ViT-B/16 embeddings chose 256 hidden units (validation 97.62\%), against
 512  & 0.3 & $10^{-4}$ & 25 & 97.55 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{The fine-tuned encoder and the ensemble}
@@ -220,6 +222,7 @@ use processing no detector was trained on.}
 \label{tab:m4fa}
 \small
 \setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrcccccc@{}}
 \toprule
 & & \multicolumn{2}{c}{\textbf{v2-LR}} & \multicolumn{2}{c}{\textbf{v3}} & \multicolumn{2}{c}{\textbf{v4}} \\
@@ -242,6 +245,7 @@ GenImage test, all            & 7{,}000 & 94.79 & 99.74 & 94.57 & 99.60 & 39.04 
 Food-101, shrunk              & 300     & 98.67 & 100.00 & 99.00 & 100.00 & 74.33 & 99.00 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{table}[htbp]
@@ -249,6 +253,7 @@ Food-101, shrunk              & 300     & 98.67 & 100.00 & 99.00 & 100.00 & 74.3
 \caption{Detection (\%) of successful Square attacks by the three detectors.}
 \label{tab:m4det}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 & \multicolumn{2}{c}{\textbf{v2-LR}} & \multicolumn{2}{c}{\textbf{v3}} & \multicolumn{2}{c}{\textbf{v4}} \\
@@ -260,6 +265,7 @@ $\epsilon$ & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} & \text
 8/255 & 93.12 & 99.90 & 88.63 & 99.37 & 23.77 & 96.04 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 v3 lowers false alarms on resized CIFAKE images by roughly a third to two thirds

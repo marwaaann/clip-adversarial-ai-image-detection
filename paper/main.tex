@@ -7,8 +7,8 @@
 %
 % DRAFTING STATUS: final-system version (Phase 5d). One system throughout:
 % frozen CLIP ViT-B/32 (QuickGELU) + MLP head, attack detector v2-LR.
-% Outstanding before submission: the supervisor's e-mail address, and the repository
-% link in the implementation paragraph (search for WHEN THE REPOSITORY IS PUBLIC).
+% Outstanding before submission: the repository link in the implementation
+% paragraph (search for WHEN THE REPOSITORY IS PUBLIC).
 %
 % RULE FOR EVERY NUMBER IN THIS PAPER: it must come from the CSV files in
 % results/. Do not round differently, and do not invent.
@@ -35,8 +35,6 @@
 % ===========================================================================
 \title{Detection of Adversarial Attacks in AI-Generated Images Using a CLIP-Based Model}
 
-% TODO before submission: the supervisor's e-mail address (third author) is still a
-% placeholder, email@iiitsonepat.ac.in. The two student addresses are real.
 \author{
 \IEEEauthorblockN{Marwan Shafi}
 \IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
@@ -54,7 +52,7 @@ Sonepat, Haryana, India\\
 \IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
 \textit{Indian Institute of Information Technology Sonepat}\\
 Sonepat, Haryana, India\\
-\texttt{email@iiitsonepat.ac.in}}
+\texttt{bsbhati@iiitsonepat.ac.in}}
 }
 
 \maketitle
@@ -238,7 +236,7 @@ Fig.~\ref{fig:pipeline} summarises the system.
                   minimum height=7mm, inner xsep=3pt},
   frozen/.style= {box, fill=blue!8},
   branch/.style= {box, fill=orange!10, dashed},
-  out/.style   = {box, fill=green!8},
+  outbox/.style= {box, fill=green!8},
   ar/.style    = {-{Latex[length=1.6mm]}, thin}
 ]
 \node[box, fill=red!8]          (atk)  {Attack\\white- or\\black-box};
@@ -246,7 +244,7 @@ Fig.~\ref{fig:pipeline} summarises the system.
 \node[branch, right=of x]       (jpeg) {JPEG\\$q{=}75$};
 \node[frozen, right=of jpeg]    (clip) {CLIP\\ViT-B/32\\frozen};
 \node[box, right=of clip]       (mlp)  {MLP\\head\\512 hidden};
-\node[out,  right=of mlp]       (v)    {REAL /\\FAKE};
+\node[outbox,  right=of mlp]       (v)    {REAL /\\FAKE};
 \draw[ar] (atk)  -- (x);
 \draw[ar] (x)    -- (jpeg);
 \draw[ar] (jpeg) -- (clip);
@@ -255,7 +253,7 @@ Fig.~\ref{fig:pipeline} summarises the system.
 \draw[ar] (x.north) .. controls +(0.5,0.8) and +(-0.5,0.8) .. (clip.north);
 \node[branch, below=8mm of clip, text width=40mm] (det) {Attack detector v2-LR:\\
   output and embedding shift under\\JPEG, blur and resize (11 features)};
-\node[out, right=of det]         (dv)  {clean /\\attacked};
+\node[outbox, right=of det]         (dv)  {clean /\\attacked};
 \draw[ar] (x.south)  |- (det.west);
 \draw[ar] (det) -- (dv);
 \end{tikzpicture}}

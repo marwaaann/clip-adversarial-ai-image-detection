@@ -29,6 +29,7 @@ Clean accuracy on the 20{,}000 CIFAKE test images, with 95\% bootstrap
 intervals. Errors are (generated called real) / (real called generated).}
 \label{tab:tablea}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
  & \multicolumn{2}{c}{\textbf{Overall}} & \multicolumn{2}{c}{\textbf{Per class (\%)}} & \\
@@ -39,6 +40,7 @@ CNN (minor project)        & 94.53 & [94.21, 94.84] & \textbf{96.70} & 92.36 & 3
 CLIP + linear probe        & \textbf{94.95} & [94.65, 95.26] & 94.70 & \textbf{95.20} & 530 / 480 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Robustness under attack}
@@ -56,6 +58,7 @@ attacked on the CNN and transferred to the probe leave it at 80.90--89.35\%.
 \label{tab:tableb}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 & & \multicolumn{2}{c}{$\epsilon = 2/255$} & \multicolumn{2}{c}{$\epsilon = 4/255$} & \multicolumn{2}{c}{$\epsilon = 8/255$} \\
@@ -67,6 +70,7 @@ CLIP probe & 94.95 & 23.05 & \textbf{0.05} & 22.35 & \textbf{0.00} & 31.25 & \te
 Transfer$^{\text{b}}$ & 94.95 & 89.10 & 89.35 & 85.40 & 86.15 & 81.45 & 80.90 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -108,6 +112,7 @@ Figure~\ref{fig:gen} plots them.
 scored against all 3{,}500 real images.}
 \label{tab:tabled}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 & \multicolumn{2}{c}{\textbf{Accuracy (\%)}} & \multicolumn{2}{c}{\textbf{AUROC}} \\
@@ -126,6 +131,7 @@ Wukong               & 89.40 & \textbf{93.40} & \textbf{0.809} & 0.711 \\
 \textbf{ALL}         & \textbf{53.66} & 52.57 & 0.569 & \textbf{0.573} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[htbp]
@@ -152,6 +158,7 @@ except the last column.}
 \label{tab:tableef}
 \small
 \setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Input} & \textbf{No defence} & \textbf{+ JPEG (unaware)} & \textbf{+ JPEG, BPDA} & \textbf{v1 (\%)} \\
@@ -162,6 +169,7 @@ PGD $4/255$   & 0.00  & 92.95 & 85.90 & 98.4 / 90.4$^{\text{a}}$ \\
 PGD $8/255$   & 0.00  & 85.50 & 45.35 & 96.7 / 69.4$^{\text{a}}$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{0.95\textwidth}
@@ -192,6 +200,7 @@ generated).}
 \label{tab:tableg}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Model} & \textbf{Acc.\ (\%)} & \textbf{95\% CI} & \textbf{FAKE} & \textbf{REAL} & \textbf{Errors} \\
@@ -206,6 +215,7 @@ CNN + CLIP ensemble                & 97.62 & [97.41, 97.84] & 96.42 & 98.83 & 35
 CLIP B/32, last blocks fine-tuned  & 97.80 & [97.60, 98.00] & 98.39 & 97.21 & 161 / 279 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{table}[htbp]
@@ -213,6 +223,7 @@ CLIP B/32, last blocks fine-tuned  & 97.80 & [97.60, 98.00] & 98.39 & 97.21 & 16
 \caption{McNemar exact tests of each classifier against the CNN (94.53\%).}
 \label{tab:mcnemar-g}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Model} & \textbf{Model right,} & \textbf{CNN right,} & \textbf{Difference} & \textbf{McNemar $p$} \\
@@ -227,6 +238,7 @@ CNN + CLIP ensemble                & 799 & 180 & 3.10 & $1.3\times10^{-93}$ \\
 CLIP B/32, last blocks fine-tuned  & 919 & 265 & 3.27 & $7.5\times10^{-85}$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 The final classifier's errors are balanced: 243 generated images called real
@@ -258,6 +270,7 @@ budget, and Figure~\ref{fig:example} shows one attacked image.
 \label{tab:tableh}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 & & \multicolumn{2}{c}{$\epsilon = 2/255$} & \multicolumn{2}{c}{$\epsilon = 4/255$} & \multicolumn{2}{c}{$\epsilon = 8/255$} \\
@@ -271,6 +284,7 @@ CNN + CLIP ensemble           & 97.90 & 64.90 & 3.10 & 57.15 & 0.35 & 51.05 & 0.
 CLIP B/32, fine-tuned         & 98.10 & 41.70 & 0.10 & 39.75 & 0.00 & 43.95 & 0.00 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -321,6 +335,7 @@ accuracy 30.34\%).
 \caption{GenImage, 7{,}000 images from seven unseen generators.}
 \label{tab:tablei}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Model} & \textbf{Overall (\%)} & \textbf{FAKE (\%)} & \textbf{REAL (\%)} & \textbf{Predicted FAKE (\%)} & \textbf{AUROC} \\
@@ -332,6 +347,7 @@ CNN + CLIP ensemble           & 55.79 & 63.49 & 48.09 & 57.70 & 0.590 \\
 CLIP B/32, fine-tuned         & 52.31 & 78.80 & 25.83 & 76.49 & 0.583 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 % ===========================================================================
@@ -360,6 +376,7 @@ images moves by 10.4029. Measured on the logit, the separation is large.
 output, measured on the probability and on the logit margin (medians).}
 \label{tab:saturation}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Images} & \textbf{$\Delta$ probability} & \textbf{$\Delta$ logit margin} & \textbf{Conf.\ $>0.99$ (\%)} & \textbf{Conf.\ $>0.9999$ (\%)} \\
@@ -373,6 +390,7 @@ PGD 4/255  & 1.0     & 96.3501  & 100.0 & 100.0 \\
 PGD 8/255  & 1.0     & 106.8302 & 100.0 & 100.0 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Detector v2-LR}
@@ -389,6 +407,7 @@ v1 at its own (0.5 = matched) threshold; v2-LR at both thresholds.}
 \label{tab:tablem}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
 \textbf{Attack} & $\epsilon$ & \textbf{Attack success} & \textbf{v1} & \textbf{v2-LR @0.5} & \textbf{v2-LR @matched} & \textbf{v2-LR AUROC} \\
@@ -414,6 +433,7 @@ Square  & 2/255 & 59.2 & 98.48  & 73.14  & 99.16  & 0.790 \\
         & 8/255 & 95.9 & 96.45  & 93.12  & 99.90  & 0.988 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -433,6 +453,7 @@ feature added flags 1.18\%.
 \caption{False alarms (\%) on pristine clean CIFAKE images, 0.5 threshold.}
 \label{tab:fprm}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Detector} & \textbf{Features} & \textbf{20{,}000 clean} & \textbf{19{,}000 held out} & \textbf{FAKE} & \textbf{REAL} \\
@@ -443,6 +464,7 @@ v1 + logit & 5 & 1.18 & 1.18 & 1.72 & 0.63 \\
 v2-MLP    & 11 & 0.07 & 0.07 & 0.07 & 0.08 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:importance} shows what v2-LR relies on. The embedding shift
@@ -455,6 +477,7 @@ The high-frequency ratio again contributes nothing.
 \caption{v2-LR's features: single-feature AUROC and standardised weight.}
 \label{tab:importance}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llcc@{}}
 \toprule
 \textbf{Feature} & \textbf{In v1?} & \textbf{Single-feature AUROC} & \textbf{Weight} \\
@@ -472,6 +495,7 @@ $\Delta_p$, resize            & no  & 0.602 & $+0.095$ \\
 High-frequency ratio          & yes & 0.510 & $-0.012$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \subsection{Three data splits}
@@ -490,6 +514,7 @@ mean $\pm$ standard deviation over seeds 42, 43 and 44.}
 \label{tab:tableo}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llccc@{}}
 \toprule
 \textbf{Attack} & $\epsilon$ & \textbf{@0.5} & \textbf{@matched} & \textbf{AUROC} \\
@@ -504,6 +529,7 @@ Square  & 2/255 & $74.28 \pm 2.71$  & $99.28 \pm 0.10$  & $0.8000 \pm 0.0097$ \\
         & 8/255 & $92.83 \pm 0.93$  & $99.97 \pm 0.06$  & $0.9885 \pm 0.0022$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -550,6 +576,7 @@ other sources, with the median embedding shift under JPEG 75.}
 \label{tab:tablem2}
 \small
 \setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrccccc@{}}
 \toprule
 & & \multicolumn{2}{c}{\textbf{v1}} & \multicolumn{2}{c}{\textbf{v2-LR}} & \textbf{Median} \\
@@ -566,6 +593,7 @@ GenImage, all                   & 7{,}000  & 60.03 & 60.03 & 94.79 & 99.74 & 0.0
 \quad generated only            & 3{,}500  & 55.11 & 55.11 & 93.31 & 99.77 & 0.082009 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[htbp]
@@ -622,6 +650,7 @@ images the classifier got right before the attack: 968 for the first six rows,
 \label{tab:tablen}
 \small
 \setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
 & & & & \multicolumn{3}{c}{\textbf{v2-LR}} \\
@@ -646,6 +675,7 @@ BPDA, $w = 1$        & 2/255 & 91.40 & 0.00 & 41.0  & 0.00 & 0.00 \\
                      & 8/255 & 79.60 & 7.41 & 95.0  & 0.00 & 0.00 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -672,6 +702,7 @@ intervals.
 images (78 correct before the attack).}
 \label{tab:tablen2}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 & \multicolumn{2}{c}{\textbf{Detection (\%)}} & \multicolumn{2}{c}{\textbf{Fools both (\%)}} \\
@@ -683,6 +714,7 @@ v1                       & 62.50 & 62.50 & 35.90 & 35.90 \\
 v3                       & 68.75 & 97.50 & 32.05 & 2.56 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 
 \vspace{2mm}
 \begin{minipage}{\textwidth}
@@ -716,6 +748,7 @@ and 70.00\%. It costs nothing on clean images (96.90\% to 97.00\%).
 images.}
 \label{tab:tablee2}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 \textbf{Images} & \textbf{No defence (\%)} & \textbf{JPEG q75 (\%)} & \textbf{Change (points)} \\
@@ -729,6 +762,7 @@ PGD 4/255    & 0.00  & 95.85 & $+95.85$ \\
 PGD 8/255    & 0.00  & 90.90 & $+90.90$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:tablef2} attacks through the JPEG step with 50-step BPDA PGD, on
@@ -747,6 +781,7 @@ held-out images.}
 \label{tab:tablef2}
 \small
 \setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 & \multicolumn{3}{c}{\textbf{Accuracy (\%)}} & \multicolumn{2}{c}{\textbf{v2-LR on adaptive (\%)}} \\
@@ -758,6 +793,7 @@ $\epsilon$ & \textbf{JPEG, unaware} & \textbf{JPEG, BPDA} & \textbf{No JPEG, BPD
 8/255 & 91.90 & \textbf{51.30} & 26.60 & 99.9  & 100.0 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[htbp]

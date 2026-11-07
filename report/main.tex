@@ -19,6 +19,7 @@
 \usepackage{setspace}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{adjustbox}
 \usepackage{amsmath,amssymb}
 \usepackage{longtable}
 \usepackage{array}
@@ -33,6 +34,10 @@
 \usepackage[hidelinks]{hyperref}
 
 \onehalfspacing
+% Let lines stretch a little rather than run into the margin, and let long
+% file names such as phase4\_c2\_deployment\_check.py break after an underscore.
+\setlength{\emergencystretch}{3em}
+\renewcommand{\_}{\textunderscore\allowbreak}
 \graphicspath{{figures/}}
 \captionsetup{font=small,labelfont=bf}
 

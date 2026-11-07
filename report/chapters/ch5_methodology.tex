@@ -15,7 +15,7 @@ system.
                   minimum height=9mm, inner xsep=4pt},
   frozen/.style= {box, fill=blue!8},
   branch/.style= {box, fill=orange!10, dashed},
-  out/.style   = {box, fill=green!8},
+  outbox/.style= {box, fill=green!8},
   ar/.style    = {-{Latex[length=2mm]}, thin}
 ]
 \node[box, fill=red!8]       (atk)  {Attack\\white- or\\black-box};
@@ -24,7 +24,7 @@ system.
 \node[frozen, right=of jpeg] (rs)   {Resize\\$\rightarrow 224$\\+ norm.};
 \node[frozen, right=of rs]   (clip) {CLIP\\ViT-B/32\\frozen};
 \node[box, right=of clip]    (mlp)  {MLP head\\512 hidden\\units};
-\node[out,  right=of mlp]    (v)    {REAL /\\FAKE};
+\node[outbox,  right=of mlp]    (v)    {REAL /\\FAKE};
 
 \draw[ar] (atk)  -- (x);
 \draw[ar] (x)    -- (jpeg);
@@ -36,7 +36,7 @@ system.
 
 \node[branch, below=10mm of clip, text width=55mm] (det) {Attack detector v2-LR:
   output and embedding shift under JPEG, blur and resize (11 features)};
-\node[out, right=of det]          (dv)  {clean /\\attacked};
+\node[outbox, right=of det]          (dv)  {clean /\\attacked};
 \draw[ar] (x.south)  |- (det.west);
 \draw[ar] (det) -- (dv);
 \end{tikzpicture}}
@@ -110,10 +110,12 @@ Every CLIP-based classifier shares one frozen ViT-B/32 image encoder
 \cite{radford2021clip, dosovitskiy2021vit}. Resizing and normalisation happen
 \emph{inside} the model wrapper rather than in the data loader:
 \begin{equation}
-x_{32} \;\longrightarrow\; \text{bicubic resize to } 224 \times 224
-\;\longrightarrow\; \text{clamp to } [0,1]
-\;\longrightarrow\; \frac{x - \mu_{\text{CLIP}}}{\sigma_{\text{CLIP}}}
+\begin{aligned}
+x_{32} &\;\longrightarrow\; \text{bicubic resize to } 224 \times 224
+\;\longrightarrow\; \text{clamp to } [0,1] \\
+&\;\longrightarrow\; \frac{x - \mu_{\text{CLIP}}}{\sigma_{\text{CLIP}}}
 \;\longrightarrow\; \text{ViT-B/32} .
+\end{aligned}
 \end{equation}
 Because both the CNN and the CLIP models accept raw $[0,1]$ pixels, a
 perturbation budget in pixel space means the same thing for both, and every

@@ -1,43 +1,85 @@
 \chapter{Minor Project Recap and its Limitations}
 \label{ch:minor}
 
-This project continues our minor project. This chapter summarises that work and
-the two limitations that set the direction of the present one.
+This project is a direct continuation of our minor project. This chapter
+describes that work, reproduces its headline result, and analyses the two
+limitations that motivated the present study. Those limitations are stated
+plainly: identifying them honestly is what gave this project its direction.
 
 \section{What the Minor Project Did}
 
-The minor project trained a small CNN from scratch on CIFAKE
-\cite{bird2024cifake}: three $3\times3$ convolutional blocks (32, 64 and 128
-channels) with ReLU and $2\times2$ max pooling, a 256-unit dense layer with
-dropout 0.5, and a two-way output, taking $[0,1]$ pixels and normalising them
-internally. It reached \textbf{94.53\%} on the 20{,}000 test images; re-running
-the saved weights in this project reproduced that figure exactly. It then
-attacked the network with FGSM \cite{goodfellow2015fgsm}, found that accuracy
-collapsed, and proposed recognising attacked images by measuring how far their
-pixels differed from the original, reporting a 100\% detection rate.
+The minor project built a convolutional neural network from scratch to
+distinguish real photographs from AI-generated images, trained and evaluated on
+the CIFAKE dataset \cite{bird2024cifake}. The architecture is small by modern
+standards: three convolutional blocks with 32, 64 and 128 channels, each using
+$3 \times 3$ kernels with padding~1, followed by ReLU and $2 \times 2$ max
+pooling; then a 256-unit fully connected layer with dropout at $p = 0.5$; then
+a two-way output layer. Inputs are $32 \times 32$ RGB images with pixel values
+in $[0,1]$, normalised internally to $[-1,1]$ by $x \mapsto (x - 0.5)/0.5$.
 
-\section{Two Limitations}
+The network reached \textbf{94.53\%} accuracy on CIFAKE's 20{,}000-image test
+set. We re-ran the saved weights on exactly those images during the present
+project and reproduced that figure precisely, which confirms both the original
+result and that the correct weights were carried forward.
 
-\paragraph{1. It needed the clean original.} The method thresholded
-$\lVert x' - x\rVert$, which requires the clean image $x$. In any real
-deployment only the suspect image $x'$ is available; if the clean original were
-in hand, there would be nothing left to detect. The detector was
-\emph{reference-based}, whereas a usable one must be \emph{reference-free}:
-it must decide from the single image in front of it. This is the design
-constraint of the detector in Section~\ref{sec:detector-design}.
+The minor project then attacked the network with FGSM \cite{goodfellow2015fgsm}
+and found that accuracy collapsed, which is the expected behaviour for an
+undefended classifier. It proposed a response: a method for recognising that an
+image had been attacked, based on measuring how much the image's pixels
+differed from the original. This method was reported as achieving a 100\%
+detection rate.
 
-\paragraph{2. It reported no false-alarm rate.} A detection rate alone cannot be
-checked: a detector that flags every image also scores 100\%. Only a
-detection rate paired with a false-positive rate, or the threshold-free AUROC,
-describes a real operating point. This project reports false alarms wherever it
-reports detection --- on 19{,}000 clean test images, and separately on clean
-images that have been re-compressed, resized or taken from other sources.
+\section{Limitation 1: The Method Required the Clean Original}
+
+The pixel-variation method compares the suspect image against the clean image
+it was derived from. Formally, given a clean image $x$ and a possibly attacked
+image $x'$, it thresholds some measure of $\lVert x' - x \rVert$.
+
+The difficulty is that $x$ is not available in any realistic deployment. If a
+user uploads an image to a platform, the platform receives only that image. The
+clean original exists only on the attacker's machine, and if the defender
+somehow possessed it, the entire detection problem would already be solved,
+because one could simply classify the clean original instead.
+
+The minor project therefore solved an easier problem than the one that actually
+arises. In the terminology used in this report, its detector was
+\emph{reference-based}, whereas a deployable detector must be
+\emph{reference-free}: it must decide from the single image in front of it.
+
+This observation motivates the detector described in
+Section~\ref{sec:detector-design} of Chapter~\ref{ch:methodology}, which uses
+only properties computable from one image, including the model's own response
+to that image and its response to a re-compressed copy of it.
+
+\section{Limitation 2: No False-Positive Rate Was Reported}
+
+The second limitation is subtler and, in our assessment, more serious. The
+minor project reported a 100\% detection rate without reporting how often the
+method flagged clean, unmodified images.
+
+A detection rate alone cannot be falsified. Consider the degenerate detector
+that outputs ``attacked'' for every input it receives. Its detection rate is
+100\% by construction, because it flags every attacked image; and it is
+useless, because it also flags every genuine one. The reported figure is
+consistent both with a genuinely effective method and with this degenerate one,
+and the data presented does not distinguish between them.
+
+A detection rate becomes meaningful only when paired with a false-positive
+rate, defined as the fraction of clean images wrongly flagged. The pair
+describes a point on a trade-off curve: lowering the decision threshold raises
+detection and raises false alarms together. Reporting both, or reporting the
+threshold-free AUROC, is what makes the claim checkable.
+
+This project therefore reports the false-positive rate everywhere a detection
+rate appears. It goes further and measures that rate on all 20{,}000 clean test
+images rather than on the small held-out split alone, and it reports the rate
+separately for generated and genuine images, because
+Chapter~\ref{ch:results} shows the two differ by roughly a factor of two.
 
 \section{What Carries Over and What Changes}
 
-Table~\ref{tab:minor-vs-major} summarises the relationship. The CNN itself is
-carried over unchanged, weights included, so the baseline is the real prior
-system rather than a re-implementation.
+Table~\ref{tab:minor-vs-major} summarises the relationship between the two
+projects.
 
 \begin{table}[htbp]
 \centering
@@ -76,3 +118,8 @@ attacker \\
 \end{tabular}
 \end{adjustbox}
 \end{table}
+
+The CNN itself is carried over unchanged, weights included. This is deliberate:
+comparing against a re-implementation would risk the comparison being decided
+by how carefully the baseline was trained. Using the original artefact means
+the baseline is a real prior system rather than a reconstruction of one.

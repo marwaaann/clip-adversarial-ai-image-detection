@@ -1,10 +1,17 @@
 \chapter{Implementation}
 \label{ch:implementation}
 
-This chapter describes the environment, the scripts and the prototype.
-Appendix~\ref{app:repro} gives the exact commands that reproduce every result.
+This chapter describes how the system was built: the environment it runs in,
+how the codebase is organised, what the scripts do, and the prototype
+application. Appendix~\ref{app:repro} lists the exact commands that reproduce
+every result.
 
 \section{Environment}
+
+All experiments run on a single laptop with an NVIDIA GeForce RTX 3050 Laptop
+GPU with 4~GB of video memory. Table~\ref{tab:environment} lists the software
+versions, which are recorded exactly because reproducing floating-point results
+can depend on them.
 
 \begin{table}[htbp]
 \centering
@@ -12,106 +19,198 @@ Appendix~\ref{app:repro} gives the exact commands that reproduce every result.
 \label{tab:environment}
 \small
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}llll@{}}
+\begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{Component} & \textbf{Version} & \textbf{Component} & \textbf{Version} \\
+\textbf{Component} & \textbf{Version} \\
 \midrule
-Python      & 3.13.5 & scikit-learn & 1.7.1 \\
-PyTorch     & 2.9.0 (CUDA 12.6) & NumPy & 2.2.2 \\
-torchvision & 0.24.0 & Streamlit & 1.56.0 \\
-open\_clip  & 3.3.0 & Playwright (screenshots) & 1.63.0 \\
-torchattacks & 3.5.1 & GPU & RTX 3050 Laptop, 4~GB \\
+Python            & 3.13.5 \\
+PyTorch           & 2.9.0 (CUDA 12.6 build) \\
+torchvision       & 0.24.0 \\
+open\_clip        & 3.3.0 \\
+torchattacks      & 3.5.1 \\
+scikit-learn      & 1.7.1 \\
+NumPy             & 2.2.2 \\
+Streamlit         & 1.56.0 \\
+Playwright (screenshots only) & 1.63.0 \\
+GPU               & NVIDIA GeForce RTX 3050 Laptop, 4~GB \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-Everything ran on one laptop GPU with 4~GB of memory (Table~\ref{tab:environment}).
-That limit sets the batch sizes (128 without gradients, 16 with them) and is why
-the attacks use a 2{,}000-image subset, the orthogonal attack 80 images, and the
-fine-tuned variant mixed precision with gradient accumulation. Speeds varied a
-lot between runs, so every long script first times a few real batches
-(\texttt{-{}-probe}), prints an estimate, saves progress, and stops at a
-wall-clock limit. Two installation notes: a plain \texttt{pip install torch}
-gives a CPU-only build, so the CUDA build must be requested explicitly; and
-\texttt{torchattacks} downgrades \texttt{requests}, which is restored afterwards.
+\paragraph{A practical note on installation.} A plain \texttt{pip install torch}
+installs a CPU-only build, which silently prevents all GPU execution. The CUDA
+build must be requested explicitly from the PyTorch index. Separately, the
+\texttt{torchattacks} package pins \texttt{requests\textasciitilde{}=2.25.1},
+which downgrades \texttt{requests} and can break other tools in the same
+environment; restoring \texttt{requests==2.31.0} afterwards resolves this.
 
-\section{The Scripts}
+\paragraph{Memory as a design constraint.} The 4~GB memory limit determines the
+batch sizes used throughout: 128 for gradient-free feature extraction and 16
+wherever gradients are required. It is also why the attacks run on a
+2{,}000-image subset, why the orthogonal attack ran on 80 images, and why the
+fine-tuned CLIP variant needed mixed precision and gradient accumulation.
 
-Every setting lives in \texttt{config.py}; every script writes to
-\texttt{results/}. Table~\ref{tab:structure} lists them by stage. Two
-conventions hold throughout: from Stage~2 on, every choice is made on the
-validation split and each model is scored on the test set once; and the
-prototype imports the project's own models, attacks and features and reads its
-numbers from the result files, so it cannot drift from the experiments.
+\paragraph{Measured runtimes.} The same work ran at very different speeds on
+different days on this laptop, by a factor of up to about 70 for one set of
+images. Every long script therefore times a few real batches first
+(\texttt{--probe}), prints an estimate, and stops at a wall-clock limit if it is
+exceeded, saving its progress so a rerun carries on.
 
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.85cm}@{}}
-\caption{Scripts: what each does and what it writes.}\label{tab:structure}\\
+\section{Project Structure}
+
+The codebase follows the three stages of Chapter~\ref{ch:introduction}. Every
+setting lives in \texttt{config.py}; every script writes its output to
+\texttt{results/}. Table~\ref{tab:structure} lists the scripts.
+
+\begin{longtable}{@{}p{5.3cm}p{8.0cm}@{}}
+\caption{Scripts in the repository.}\label{tab:structure}\\
 \toprule
-\textbf{Script} & \textbf{What it does} & \textbf{Output (in \texttt{results/})} \\
+\textbf{File} & \textbf{Purpose} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Script} & \textbf{What it does} & \textbf{Output (in \texttt{results/})} \\
+\textbf{File} & \textbf{Purpose} \\
 \midrule
 \endhead
-\multicolumn{3}{@{}l}{\emph{Stage 1 --- the linear probe}} \\
-\texttt{step1\_download\_datasets.py} & CIFAKE (120{,}000) and GenImage (7{,}000) images & \texttt{data\_*/} folders \\
-\texttt{step2\_extract\_features.py} & frozen CLIP embeddings & \texttt{clip\_features.npz} \\
-\texttt{step3\_train\_classifier.py}, \texttt{make\_table\_a.py} & linear probe, folded scaler; Table A & \texttt{table\_a\_*.csv} \\
-\texttt{step4\_attacks.py}, \texttt{check\_cnn\_pgd.py} & FGSM and PGD on CNN and probe; stronger PGD check & \texttt{table\_b\_*.csv} \\
-\texttt{step5\_attack\_detector.py}, \texttt{check\_detector\_fpr.py} & detector v1 and its false alarms & \texttt{table\_c\_*.csv}, \texttt{detector\_fpr\_full\_test.csv} \\
-\texttt{step6\_genimage\_test.py}, \texttt{make\_table\_d\_auroc.py} & unseen generators & \texttt{table\_d\_*.csv} \\
-\texttt{step7\_jpeg\_defense.py}, \texttt{step8\_adaptive\_attack.py} & JPEG defence; BPDA attack on it & \texttt{table\_e\_*.csv}, \texttt{table\_f\_*.csv} \\
-\texttt{make\_paired\_tests.py}, \texttt{make\_bootstrap\_ci.py}, \texttt{check\_duplicate\_images.py} & McNemar tests, CIs, repeated test images & \texttt{table\_paired\_tests.csv}, \texttt{bootstrap\_ci.csv} \\
+\texttt{config.py}, \texttt{models.py} & Settings; the CNN, the CLIP encoder, shared loaders \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Stage 2 --- the classifier}} \\
-\texttt{improve\_a\_mlp\_head.py} & MLP head (final) and 90k control & \texttt{phase3/mlp\_head.pt} \\
-\texttt{improve\_b\_vitb16.py}, \texttt{improve\_c\_finetune.py}, \texttt{improve\_d\_ensemble.py} & ViT-B/16, fine-tuned CLIP, ensemble & \texttt{phase3/pred\_*.npz} \\
-\texttt{make\_table\_g.py} & comparison and McNemar from saved predictions & \texttt{table\_g\_*.csv} \\
-\texttt{improve\_f\_attacks.py} & FGSM, PGD, GenImage on every model & \texttt{table\_h/i/j\_*.csv} \\
+\multicolumn{2}{@{}l}{\emph{Stage 1 --- the linear probe}} \\
+\texttt{step1\_download\_datasets.py} & Builds CIFAKE (120{,}000 images) and the GenImage test set (7{,}000) \\
+\texttt{step2\_extract\_features.py} & Frozen CLIP embeddings for all 120{,}000 images \\
+\texttt{step3\_train\_classifier.py} & Fits the linear probe and folds the scaler \\
+\texttt{step4\_attacks.py} & FGSM and PGD on the CNN and the probe \\
+\texttt{step5\_attack\_detector.py} & Detector v1, four features \\
+\texttt{step6\_genimage\_test.py} & The seven unseen generators \\
+\texttt{step7\_jpeg\_defense.py}, \texttt{step8\_adaptive\_attack.py} & JPEG defence; BPDA attack on it \\
+\texttt{make\_table\_a.py}, \texttt{check\_cnn\_pgd.py}, \texttt{check\_detector\_fpr.py}, \texttt{make\_table\_d\_auroc.py}, \texttt{make\_paired\_tests.py}, \texttt{check\_duplicate\_images.py}, \texttt{make\_bootstrap\_ci.py} & Supporting tables, checks, paired tests and confidence intervals \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Stage 3 --- the detector on the final classifier}} \\
-\texttt{phase4\_a\_detector\_v1.py} & v1 on the final classifier; attacked images & \texttt{table\_k\_*.csv} \\
-\texttt{phase4\_b\_more\_attacks.py} & BIM, MI-FGSM, APGD-CE, Square & \texttt{table\_l\_*.csv} \\
-\texttt{phase4\_c\_detector\_v2.py} & detector v2-LR (features in \texttt{phase4\_features\_v2.py}) & \texttt{table\_m\_*.csv} \\
-\texttt{phase4\_c2/c3/c4\_*.py} & false alarms on processed images; v3, v4 & \texttt{table\_m2/m3/m4\_*.csv} \\
-\texttt{phase4\_d\_adaptive.py}, \texttt{phase4\_d2\_orthogonal.py} & attacks aimed at the detector & \texttt{table\_n\_*.csv}, \texttt{table\_n2\_*.csv} \\
-\texttt{make\_table\_n\_counts.py} & image counts and Wilson CIs & \texttt{table\_n\_counts.csv}, \texttt{table\_n\_wilson\_ci.csv} \\
-\texttt{phase4\_e\_seeds.py} & v2-LR over three seeds & \texttt{table\_o\_*.csv} \\
-\texttt{phase5\_e2\_jpeg\_defense.py}, \texttt{phase5\_f2\_bpda.py} & JPEG defence on the final classifier & \texttt{table\_e2/f2\_*.csv} \\
+\multicolumn{2}{@{}l}{\emph{Stage 2 --- the classifier}} \\
+\texttt{improve\_a\_mlp\_head.py} & The MLP head (final classifier) and the 90k linear-probe control \\
+\texttt{improve\_b\_vitb16.py} & CLIP ViT-B/16, linear probe and MLP head \\
+\texttt{improve\_c\_finetune.py} & CLIP with its last two blocks fine-tuned \\
+\texttt{improve\_d\_ensemble.py} & CNN + CLIP ensemble \\
+\texttt{make\_table\_g.py} & Table G and its McNemar tests, from saved predictions \\
+\texttt{improve\_f\_attacks.py} & Tables H--J: FGSM, PGD and GenImage on every model \\
 \midrule
-\texttt{make\_figures.py}, \texttt{make\_demo\_images.py}, \texttt{make\_app\_screenshots.py} & figures, demo images, prototype screenshots & \texttt{figures/}, \texttt{demo\_images/} \\
-\texttt{app.py} & the Streamlit prototype & --- \\
+\multicolumn{2}{@{}l}{\emph{Stage 3 --- the detector on the final classifier}} \\
+\texttt{phase4\_a\_detector\_v1.py} & Table K: v1 on the final classifier; the attacked images \\
+\texttt{phase4\_b\_more\_attacks.py} & Table L: BIM, MI-FGSM, APGD-CE, Square \\
+\texttt{phase4\_features\_v2.py} & The eleven v2 features \\
+\texttt{phase4\_c\_detector\_v2.py} & Table M: v2-LR and v2-MLP \\
+\texttt{phase4\_c2\_deployment\_check.py} & Table M2: false alarms on processed images \\
+\texttt{phase4\_c3\_detector\_v3.py}, \texttt{phase4\_c4\_detector\_v4.py} & Tables M3, M4: detector variants \\
+\texttt{phase4\_d\_adaptive.py} & Table N: PGD then JPEG; detector-aware BPDA \\
+\texttt{phase4\_d2\_orthogonal.py} & Table N2: the orthogonal attack \\
+\texttt{make\_table\_n\_counts.py} & Image counts and Wilson intervals for N and N2 \\
+\texttt{phase4\_e\_seeds.py} & Table O: v2-LR over three seeds \\
+\texttt{phase5\_e2\_jpeg\_defense.py}, \texttt{phase5\_f2\_bpda.py} & Tables E2, F2: the JPEG defence on the final classifier \\
+\midrule
+\texttt{make\_figures.py} & The nine 300-dpi figures, every value read from a CSV \\
+\texttt{make\_demo\_images.py} & Curated images for the prototype \\
+\texttt{make\_app\_screenshots.py} & Prototype screenshots for this report and the slides \\
+\texttt{app.py} & The Streamlit prototype \\
 \bottomrule
 \end{longtable}
 
+\section{What the Scripts Do}
+
+\paragraph{Stage 1.} Step~1 downloads CIFAKE from its Hugging Face mirror
+(120{,}000 PNG files in about 2.5 minutes) and streams only the needed GenImage
+images. Step~2 embeds every image with the frozen encoder, in 4.7 minutes on a
+warm file cache. Step~3 fits the probe, folds the standardiser into the
+weights, and checks that the folded classifier reproduces the unfolded one on
+100\% of test images. Step~4 selects and saves the attack subset and attacks
+both models; Steps~5 to 8 build detector v1, test GenImage, and evaluate the
+JPEG defence and the BPDA attack against it.
+
+\paragraph{Stage 2.} The \texttt{improve\_*} scripts carve out the
+validation split, choose every setting on it, and score each model on the test
+set exactly once, saving its per-image predictions. \texttt{make\_table\_g.py}
+builds the comparison and the paired tests from those saved predictions without
+re-running any model, so it cannot disagree with them.
+\texttt{improve\_f\_attacks.py} rebuilds each model as one differentiable
+pixels-to-logits module and attacks it.
+
+\paragraph{Stage 3.} The \texttt{phase4\_*} scripts build and test the
+detectors on the final classifier. Every one of them caches its features and
+attacked images, checkpoints after every set or batch, and stops at a
+wall-clock limit. \texttt{phase4\_d\_adaptive.py} and
+\texttt{phase4\_d2\_orthogonal.py} rebuild the detector as a differentiable
+module and check its features against the real ones before attacking.
+\texttt{phase5\_f2\_bpda.py} imports Step~8's own attack code unchanged and
+adds a per-step time check by wrapping the model.
+
+\section{Implementation Details Worth Recording}
+
+\paragraph{Reproducibility by construction.} Fixed seeds govern the attack
+subset, the validation split, the detector's train/test split and the
+bootstrap. The Stage~1 result files were verified to regenerate
+byte-identically by comparing SHA-256 hashes before and after re-running.
+
+\paragraph{The test set chooses nothing.} From Stage~2 on, every setting is
+chosen on the validation split and every model is scored on the test set once.
+The detector's matched threshold is set on clean images only, never on
+attacked ones.
+
+\paragraph{Shared code between experiment and demonstration.} The prototype
+imports the project's own models, attacks and detector features rather than
+reimplementing them, and reads every headline number it displays from the
+result CSVs, so the demonstration cannot diverge from the measurements.
+
 \section{The Streamlit Prototype}
 
-The prototype, \texttt{app.py}, runs the final system on one image
-(\texttt{streamlit run app.py}). Figure~\ref{fig:app} shows two of its three
-tabs; the third lists the headline numbers, the figures and every result table.
-The screenshots are taken automatically from the running app by
-\texttt{make\_app\_screenshots.py}.
+The prototype, \texttt{app.py}, demonstrates the final system on a single
+image. It is launched with \texttt{streamlit run app.py} and opens in a
+browser. Its screenshots in this chapter are taken automatically from the
+running application by \texttt{make\_app\_screenshots.py}, using a headless
+browser, so they show the real interface rather than a mock-up.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.49\textwidth]{app_analyze.png}\hfill
-\includegraphics[width=0.49\textwidth]{app_attack.png}
-\caption[The prototype]{The prototype. \textbf{Left:} the Analyze tab, with the
-verdicts of the final classifier, the CNN and the attack detector; the detector
-(v2-LR or v3), its threshold (matched or 0.5) and the JPEG defence can be
-switched. \textbf{Right:} the Attack demo tab after PGD at $8/255$; any of six
-attacks can be run at 2, 4 or 8/255.}
-\label{fig:app}
+\includegraphics[width=0.92\textwidth]{app_analyze.png}
+\caption[Prototype: the Analyze tab]{The Analyze tab on a bundled demo image.
+The image and the $32\times32$ version the models see are on the left; the
+verdicts of the final classifier, the CNN and the attack detector on the right.
+The detector (v2-LR or v3) and its threshold (matched or 0.5) can be chosen,
+and a toggle applies the JPEG defence.}
+\label{fig:app-analyze}
 \end{figure}
 
-Two details keep it honest. The detector step reports ``Caught'' or ``Missed''
-only when the attack actually changed the verdict. And a scope note, ``Where
-this detector can be trusted'', states that it was built for native
-$32\times32$ images, that shrunk photographs may raise false alarms, that an
-adaptive attacker can evade it, and that the default threshold flags 35\% of
-resized clean images against 2\% at 0.5, with every number read from the
-result files. The ten bundled demo images were chosen so both classifiers are
-right and more than 95\% sure, both detectors call them clean, and none trained
-a detector; they are favourable cases, not a random sample.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{app_attack.png}
+\caption[Prototype: the Attack demo tab]{The Attack demo tab after PGD at
+$\epsilon = 8/255$. Any of six attacks can be run at 2, 4 or 8/255; the before
+and after images are shown with their verdicts, followed by whether the verdict
+flipped, whether the detector caught it, and whether the JPEG defence repaired
+it.}
+\label{fig:app-attack}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{app_results.png}
+\caption[Prototype: the Results tab]{The top of the Results tab: five headline
+numbers read from the result CSVs, followed by the figures and every result
+table.}
+\label{fig:app-results}
+\end{figure}
+
+The interface has three tabs (Figures~\ref{fig:app-analyze}
+to~\ref{fig:app-results}). Two details keep it honest. First, the detector
+step only reports ``Caught'' or ``Missed'' when the attack actually changed the
+classifier's verdict, and says so when an attack left the image unchanged.
+Second, a scope note, ``Where this detector can be trusted'', states that the
+detector was built for natively low-resolution images; that photographs shrunk
+to $32\times32$ may raise false alarms even when clean; that an attacker who
+knows about the detector can evade it, with the orthogonal attack's rates; and
+that the default threshold is a trade-off, flagging 35\% of resized clean
+images against 2\% at 0.5. Every number in it is read from the result files. Any uploaded image that is not $32\times32$ is
+labelled as shrunk.
+
+The ten bundled demo images were selected automatically: both classifiers are
+right and more than 95\% confident, both detectors call them clean at their
+matched thresholds, and none was used to train a detector. This makes for a
+reliable demonstration, but they are favourable cases rather than a random
+sample, a limitation restated in Chapter~\ref{ch:conclusion}.

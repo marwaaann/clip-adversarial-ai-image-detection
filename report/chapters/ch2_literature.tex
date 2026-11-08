@@ -1,106 +1,252 @@
 \chapter{Literature Review}
 \label{ch:literature}
 
-This chapter covers the work this project builds on: detecting AI-generated
-images, CLIP-based detectors, adversarial attacks on detectors, and detecting
-or defending against those attacks. It closes with the gaps the project
-addresses.
+This chapter surveys four bodies of work: the detection of AI-generated
+images, the use of CLIP for that task, adversarial attacks and attacks on
+detectors specifically, and methods for detecting or defending against those
+attacks. The chapter closes by stating the gaps this project addresses.
 
 \section{Detecting AI-Generated Images}
 
-Early detectors used artefacts of the generation process. Up-sampling layers
-leave periodic traces in the frequency spectrum \cite{durall2020upconv}, and
-classifiers trained on frequency representations separate real from generated
-images well when the generator is known \cite{frank2020frequency,
-zhang2019autogan}. These traces are fragile under resizing and compression,
-which matters here because every image is reduced to $32\times32$. A second
-line of work trains CNNs on pixels: Wang \emph{et al.} \cite{wang2020cnnspot}
-showed that one CNN trained on one GAN, with augmentation, transfers to many
-GANs, though the transfer is sensitive to post-processing and protocol
-\cite{gragnaniello2021gan}. Diffusion models \cite{rombach2022ldm} changed the
-artefacts again; detectors trained on GANs transfer poorly to them
-\cite{ricker2024towards}, prompting spectral \cite{corvi2023detection},
-reconstruction-based \cite{wang2023dire}, up-sampling-based \cite{tan2024npr}
-and attribution methods \cite{sha2023defake}. This project uses CIFAKE
-\cite{bird2024cifake}, CIFAR-10 photographs against Stable Diffusion~1.4 images
-at $32\times32$, and GenImage \cite{zhu2023genimage}, which spans eight
-generators.
+\subsection{Frequency-domain traces}
+
+The earliest reliable detectors exploited artefacts left by the generation
+process rather than any semantic property of the image. Durall \emph{et al.}
+\cite{durall2020upconv} observed that the up-convolution layers common to
+generative networks fail to reproduce the spectral distribution of natural
+images, leaving periodic artefacts visible in the frequency domain. Frank
+\emph{et al.} \cite{frank2020frequency} built on this by training classifiers
+directly on frequency representations, reporting strong separation when the
+generator is known. Zhang \emph{et al.} \cite{zhang2019autogan} went further
+and simulated the artefacts themselves, generating training data without
+needing access to the generator.
+
+These methods are attractive because the signal they use is a direct
+consequence of network architecture rather than of image content. Their
+weakness is that the signal is fragile: any post-processing that alters the
+spectrum, including resizing and compression, weakens it. This weakness is
+directly relevant to the present project, in which images are reduced to
+$32\times32$ pixels.
+
+\subsection{Learned detectors on pixels}
+
+A parallel line of work trains convolutional classifiers directly on pixels.
+Wang \emph{et al.} \cite{wang2020cnnspot} reported the influential result that
+a single CNN trained on one GAN, with careful data augmentation, transfers to
+many unseen GANs. The claim was qualified by Gragnaniello \emph{et al.}
+\cite{gragnaniello2021gan}, who showed the transfer is sensitive to resizing,
+compression and the details of the evaluation protocol. Chai \emph{et al.}
+\cite{chai2020makes} examined which image properties actually carry the
+detectable signal, finding that local patches often suffice and that the cues
+are frequently texture-level rather than semantic.
+
+\subsection{The diffusion era}
+
+Diffusion models \cite{rombach2022ldm} changed the problem again, because their
+artefacts differ from those of GANs. Ricker \emph{et al.}
+\cite{ricker2024towards} reported that detectors trained on GAN outputs
+transfer poorly to diffusion outputs, which motivated a wave of new methods.
+Corvi \emph{et al.} \cite{corvi2023detection} analysed the spectral signatures
+of diffusion images; Wang \emph{et al.} \cite{wang2023dire} proposed DIRE,
+which measures the reconstruction error of an image under a diffusion model and
+uses it as a detection statistic; Tan \emph{et al.} \cite{tan2024npr}
+re-examined up-sampling traces in the diffusion setting; and Sha \emph{et al.}
+\cite{sha2023defake} addressed the related problem of attributing an image to
+the model that produced it.
+
+\subsection{Benchmarks}
+
+Two datasets are used in this project. CIFAKE \cite{bird2024cifake} pairs
+CIFAR-10 photographs with Stable Diffusion 1.4 outputs at $32\times32$
+resolution, giving a balanced and computationally tractable corpus. GenImage
+\cite{zhu2023genimage} spans eight generators at full resolution and is
+designed for cross-generator evaluation. Yan \emph{et al.}
+\cite{yan2024sanity} have argued that progress on existing benchmarks may
+overstate real-world performance, and propose harder evaluation sets.
 
 \section{CLIP-Based Detectors}
 
-CLIP \cite{radford2021clip} trains an image encoder, typically a Vision
-Transformer \cite{dosovitskiy2021vit}, and a text encoder together on hundreds
-of millions of image--caption pairs. Ojha \emph{et al.} \cite{ojha2023univfd}
-made the observation this project starts from: a linear classifier on frozen
-CLIP features generalises across generators far better than end-to-end
-training, because a frozen general-purpose representation cannot overfit to one
-generator's artefacts. Later work studied which CLIP features carry forensic
-signal \cite{cozzolino2024raising}, compared adaptation strategies
-\cite{khan2024clipping}, added forgery-aware adapters \cite{liu2024fatformer},
-and separated semantic from perceptual cues \cite{amoroso2024parents}. This
-literature shows that frozen CLIP features \emph{generalise}; it does not show
-that they are \emph{robust} to an adversary.
+CLIP \cite{radford2021clip} trains an image encoder and a text encoder jointly
+on hundreds of millions of image--caption pairs, using a contrastive objective.
+The image encoder is typically a Vision Transformer \cite{dosovitskiy2021vit}.
+The resulting representation is general-purpose: it was not trained for any
+particular downstream task, yet transfers to many.
 
-\section{Adversarial Attacks and Attacks on Detectors}
+Ojha \emph{et al.} \cite{ojha2023univfd} made the key observation for this
+project. Rather than fine-tuning a network on one generator's output, they
+froze CLIP entirely and trained only a linear classifier on its features. This
+``linear probe'' generalised across generative models markedly better than
+end-to-end training, which reframed detection as a problem of representation
+rather than architecture. Their explanation is that end-to-end training
+encourages the network to latch onto generator-specific artefacts, whereas a
+frozen general-purpose representation cannot overfit in that way.
 
-Neural networks can be made to misclassify by perturbations invisible to a
-person \cite{szegedy2014intriguing}. FGSM \cite{goodfellow2015fgsm} takes one
-step along the sign of the input gradient; BIM \cite{kurakin2017physical} and
-PGD \cite{madry2018pgd} iterate it; MI-FGSM adds momentum
-\cite{dong2018momentum}; APGD adapts its step size \cite{croce2020autoattack};
-and the Square attack needs no gradient at all
-\cite{andriushchenko2020square}. Optimisation-based attacks
-\cite{carlini2017towards} and transfer between models
-\cite{papernot2016transfer} complete the standard threat model. Because a weak
-attack makes any model look robust, the field now expects parameter-free
-attack suites \cite{croce2020autoattack} and attacks adapted to each defence
-\cite{tramer2020adaptive}.
+Later work refined the approach. Cozzolino \emph{et al.}
+\cite{cozzolino2024raising} studied which parts of CLIP's representation carry
+forensic information and how best to extract it. Khan and Dang-Nguyen
+\cite{khan2024clipping} compared adaptation strategies, including prompt
+tuning and lightweight fine-tuning. Liu \emph{et al.} \cite{liu2024fatformer}
+introduced a forgery-aware adapter that injects task-specific capacity while
+keeping most of the backbone frozen. Koutlis and Papadopoulos
+\cite{koutlis2024rine} showed that intermediate encoder blocks, rather than
+only the final embedding, carry useful signal. Amoroso \emph{et al.}
+\cite{amoroso2024parents} separated semantic from perceptual cues in the
+multimodal setting.
 
-Fake-image detectors have been attacked directly, in white- and black-box
-settings \cite{carlini2020evading}, as have deepfake video detectors
-\cite{hussain2021adversarial, neekhara2021threats}. Saberi \emph{et al.}
-\cite{saberi2024robustness} argue that the robustness any AI-image detector can
-reach is bounded by how far apart the real and generated distributions lie;
-Diao \emph{et al.} \cite{diao2024vulnerabilities} catalogue vulnerabilities
-across detectors; and Mavali \emph{et al.} \cite{mavali2024fakeit} study attacks
-under realistic post-processing. Closest to this project, De Rosa \emph{et al.}
-\cite{derosa2024adversarial} found CLIP-based detectors highly vulnerable.
-Making CLIP itself robust, by adversarial training or fine-tuning
-\cite{mao2023zeroshot, schlarmann2024robustclip}, is the natural response and
-is left as future work.
+This literature establishes convincingly that frozen vision-language features
+generalise well across generators. It does not establish that they are robust
+to an adversary, and the two properties are distinct.
 
-\section{Detecting Attacks, and Evading Detectors}
+\section{Adversarial Attacks}
 
-Instead of resisting an attack, a detector can try to recognise it, using an
-auxiliary network \cite{metzen2017detecting}, statistical tests
-\cite{grosse2017statistical, roth2019odds}, or the change in prediction when the
-input is ``squeezed'' \cite{xu2018featuresqueeze}; this project's features
-belong to the last family. Frequency-domain detection of attacks has also been
-reported to work at higher resolutions \cite{harder2021spectral}. Carlini and
-Wagner \cite{carlini2017detected} bypassed ten such detectors and argued that a
-detector must face an attacker who knows it is there. Bryniarski \emph{et al.}
-\cite{bryniarski2021orthogonal} showed why simply adding a detector term to the
-attack loss often fails --- the two gradients conflict --- and that projecting
-one orthogonal to the other evades detectors that had resisted joint attacks.
+\subsection{Foundations}
 
-Input transformations such as JPEG compression \cite{dziugaite2016jpeg,
-das2017keeping}, pixel deflection \cite{prakash2018deflecting}, learned
-compression \cite{jia2019comdefend} and combined transformations
-\cite{guo2018input} rest on the same idea that adversarial noise is fragile.
-Athalye \emph{et al.} \cite{athalye2018obfuscated} showed that most of them
-only obscure the gradient, and introduced BPDA, which passes the gradient
-straight through the transformation and defeats them.
+Szegedy \emph{et al.} \cite{szegedy2014intriguing} first reported that neural
+networks can be made to misclassify by perturbations imperceptible to a human
+observer. Goodfellow \emph{et al.} \cite{goodfellow2015fgsm} offered an
+explanation based on the local linearity of deep networks and derived the Fast
+Gradient Sign Method, a single step along the sign of the input gradient.
+Kurakin \emph{et al.} \cite{kurakin2017physical} showed that taking several
+smaller steps produces stronger attacks, and Madry \emph{et al.}
+\cite{madry2018pgd} formalised this as Projected Gradient Descent, framing
+robustness as a saddle-point optimisation problem. Carlini and Wagner
+\cite{carlini2017towards} developed optimisation-based attacks that minimise
+perturbation size subject to misclassification. Later attacks change the
+optimiser rather than the objective: MI-FGSM adds momentum to the iterative
+step \cite{dong2018momentum}, APGD adapts its step size and restarts from the
+best point found \cite{croce2020autoattack}, and the Square attack needs no
+gradient at all, searching at random over square-shaped patches using only
+the model's output \cite{andriushchenko2020square}.
+
+Two further properties matter here. Moosavi-Dezfooli \emph{et al.}
+\cite{moosavi2017universal} demonstrated universal perturbations that fool a
+network on most inputs, and Papernot \emph{et al.} \cite{papernot2016transfer}
+documented transferability: perturbations computed on one model often fool
+another. Transferability is what makes black-box attacks practical.
+
+\subsection{Evaluating attacks honestly}
+
+Because a weak attack makes any model look robust, the field has converged on
+standards for evaluation. Croce and Hein \cite{croce2020autoattack} proposed
+AutoAttack, a parameter-free ensemble intended to remove the tuning of attack
+hyper-parameters from the evaluator's hands. Tram\`er \emph{et al.}
+\cite{tramer2020adaptive} examined thirteen published defences and broke most
+of them with attacks adapted to each defence, concluding that a defence must be
+evaluated against an attacker who knows how it works. Yin \emph{et al.}
+\cite{yin2019fourier} analysed robustness in the frequency domain, relating
+vulnerability to the spectral properties of both the perturbation and the data.
+This project follows that guidance by verifying its CNN results against a
+stronger attack and by evaluating its defence adaptively.
+
+\subsection{Attacks on fake-image detectors}
+
+Attacks have been applied to detectors specifically. Carlini and Farid
+\cite{carlini2020evading} evaded a CNN-based detector in white-box and
+black-box settings, including with perturbations constrained to be
+imperceptible. Comparable results hold for deepfake video detectors
+\cite{hussain2021adversarial, neekhara2021threats}, and Hou \emph{et al.}
+\cite{hou2023statistical} attacked detectors by matching the statistical
+properties of real images rather than by gradient descent alone.
+
+Three recent works bear directly on this project. Saberi \emph{et al.}
+\cite{saberi2024robustness} argued that the robustness attainable by any
+AI-image detector is bounded by how far apart the real and generated
+distributions lie, and demonstrated practical attacks against both detectors
+and watermarking schemes. Diao \emph{et al.} \cite{diao2024vulnerabilities}
+catalogued vulnerabilities across a range of published detectors. Mavali
+\emph{et al.} \cite{mavali2024fakeit} examined how such attacks behave once
+realistic post-processing is taken into account. Closest of all, De Rosa
+\emph{et al.} \cite{derosa2024adversarial} evaluated the adversarial robustness
+of CLIP-based detectors specifically and reported that they are highly
+vulnerable. The present project reaches the same conclusion independently, on a
+different dataset, against a from-scratch baseline, and with a detector and a
+defence attached.
+
+\subsection{Making CLIP itself robust}
+
+A separate line of work attempts to make vision-language models robust rather
+than merely measuring their fragility. Mao \emph{et al.} \cite{mao2023zeroshot}
+introduced text-guided contrastive adversarial training to improve zero-shot
+adversarial robustness. Schlarmann \emph{et al.}
+\cite{schlarmann2024robustclip} proposed an unsupervised adversarial
+fine-tuning of CLIP's vision encoder that preserves its general-purpose
+behaviour while improving robustness. These approaches are the natural response
+to the negative result reported in this project, and are identified as future
+work in Chapter~\ref{ch:conclusion}.
+
+\section{Detecting Attacks and Input-Transformation Defences}
+
+\subsection{Detecting adversarial inputs}
+
+Rather than making a classifier robust, a second strategy tries to recognise
+that an input has been perturbed. Metzen \emph{et al.}
+\cite{metzen2017detecting} trained an auxiliary network on intermediate
+activations. Grosse \emph{et al.} \cite{grosse2017statistical} and Feinman
+\emph{et al.} \cite{feinman2017artifacts} proposed statistical tests, the
+latter using kernel density estimates and Bayesian uncertainty; Roth
+\emph{et al.} \cite{roth2019odds} tested how a model's outputs change when
+random noise is added to the input. Ma \emph{et
+al.} \cite{ma2018lid} characterised adversarial subspaces using local intrinsic
+dimensionality, and Lee \emph{et al.} \cite{lee2018mahalanobis} unified
+out-of-distribution and adversarial detection with a Mahalanobis-distance
+score. Hendrycks and Gimpel \cite{hendrycks2017baseline} established the
+maximum-softmax-probability baseline that confidence-based features, including
+one used in this project, build upon.
+
+Xu \emph{et al.} \cite{xu2018featuresqueeze} proposed feature squeezing, which
+compares a model's prediction before and after reducing colour depth or
+applying a spatial filter: a large disagreement indicates an adversarial input.
+The JPEG-instability feature used in this project is of the same family.
+Frequency-domain detection has also been applied directly to this problem
+\cite{harder2021spectral, lorenz2021autoattack}.
+
+The cautionary result is due to Carlini and Wagner
+\cite{carlini2017detected}, who bypassed ten published detection methods and
+argued that any such scheme must be evaluated against an attacker aware of it.
+Bryniarski \emph{et al.} \cite{bryniarski2021orthogonal} sharpened the point:
+when an attacker must fool a classifier and evade a detector at once, the two
+objectives conflict, and simply adding them often fails. Orthogonal projected
+gradient descent resolves the conflict by taking each detector step
+orthogonal to the classifier gradient, and it evaded several detectors that
+had resisted joint optimisation. This project reports its detector's
+false-positive rate, attacks it with both a joint and an orthogonal attack,
+and evaluates the accompanying defence adaptively.
+
+\subsection{Input transformations as a defence}
+
+A related family of defences transforms the input before classification, on the
+grounds that adversarial perturbations are fragile. Dziugaite \emph{et al.}
+\cite{dziugaite2016jpeg} studied JPEG compression for this purpose, and Das
+\emph{et al.} \cite{das2017keeping} developed it into a practical defence.
+Prakash \emph{et al.} \cite{prakash2018deflecting} proposed pixel deflection
+followed by wavelet denoising; Jia \emph{et al.} \cite{jia2019comdefend} used a
+learned compression model; and Guo \emph{et al.} \cite{guo2018input} combined
+cropping, quantisation and total-variance minimisation.
+
+Athalye \emph{et al.} \cite{athalye2018obfuscated} showed that most of these
+defences do not make the model robust but merely obscure the gradient, and
+introduced Backward Pass Differentiable Approximation (BPDA) to circumvent
+them. BPDA is the attack used in Chapter~\ref{ch:results} to evaluate this
+project's JPEG defence.
 
 \section{Research Gaps Addressed}
 
+Three gaps follow from this review.
+
 \begin{enumerate}
 \item \textbf{No like-for-like robustness comparison.} CLIP-based detectors and
-from-scratch CNNs are evaluated in separate papers on different data. This
-project compares eight classifiers on identical images with paired tests.
-\item \textbf{Attack detectors are tested within one attack family, often with
-a clean reference.} This project trains on FGSM alone, tests on five unseen
-attacks including a black-box one, uses no reference image, measures false
-alarms on clean and on processed images, and attacks the detector itself.
-\item \textbf{Defences are often reported only against unaware attackers.}
-This project evaluates its JPEG defence against a BPDA attacker as well.
+from-scratch CNNs are evaluated in separate papers on different data, so their
+relative robustness has not been measured on identical images under identical
+attacks. This project does so, with paired significance testing.
+
+\item \textbf{Attack detectors are usually evaluated within one attack
+family.} Methods are typically trained and tested on the same attack, and often
+require a clean reference image. This project trains on FGSM alone, evaluates
+on five unseen attacks including a black-box one, uses no reference image,
+reports the false-positive rate on the full clean test set and on processed
+clean images, and attacks the detector itself.
+
+\item \textbf{Input-transformation defences are often reported against unaware
+attackers.} This project evaluates the same JPEG defence against a BPDA
+adversary and reports where it holds and where it fails.
 \end{enumerate}

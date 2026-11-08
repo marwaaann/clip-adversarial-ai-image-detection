@@ -1,156 +1,479 @@
 \chapter{Reproducing the Results}
 \label{app:repro}
 
-Every table and figure in this report was produced by the scripts of
-Table~\ref{tab:structure}. Given the environment of Table~\ref{tab:environment}
-and an internet connection for the dataset downloads, running them in this
-order regenerates every file in \texttt{results/}. The CNN weights are included
-in the repository at \texttt{weights/cnn\_model.pth}. Every long script
-checkpoints and skips finished work; those that can take hours accept
-\texttt{-{}-probe} to time a few real batches first.
+Every figure and table in this report was produced by the scripts listed below.
+Given the environment of Table~\ref{tab:environment} and an internet connection
+for the dataset downloads, running the commands in order regenerates every file
+in \texttt{results/}.
 
-\begin{multicols}{2}
-\begin{lstlisting}[style=sh]
-# setup (CUDA build of PyTorch)
-pip install --index-url \
-  https://download.pytorch.org/whl/cu126 \
-  torch==2.9.0+cu126 torchvision==0.24.0+cu126
+\section{Environment Setup}
+
+\begin{lstlisting}[style=sh,caption={Creating the environment.}]
+python -m venv .venv
+.venv\Scripts\activate          # Windows;  source .venv/bin/activate on Linux
+
+# 1. PyTorch with CUDA support.
+#    A plain "pip install torch" installs a CPU-only build and all GPU work
+#    then fails silently, so the CUDA index must be given explicitly.
+pip install --index-url https://download.pytorch.org/whl/cu126 \
+    torch==2.9.0+cu126 torchvision==0.24.0+cu126
+
+# 2. Everything else.
 pip install -r requirements.txt
-pip install "requests==2.31.0"
-# Stage 1
-python step1_download_datasets.py
-python step2_extract_features.py
-python step3_train_classifier.py
-python make_table_a.py
-python step4_attacks.py
-python check_cnn_pgd.py
-python step5_attack_detector.py
-python check_detector_fpr.py
-python step6_genimage_test.py
-python make_table_d_auroc.py
-python make_paired_tests.py
-python check_duplicate_images.py
-python make_bootstrap_ci.py
-python step7_jpeg_defense.py
-python step8_adaptive_attack.py
-\end{lstlisting}
-\columnbreak
-\begin{lstlisting}[style=sh]
-# Stage 2
-python improve_a_mlp_head.py
-python improve_b_vitb16.py
-python improve_c_finetune.py \
-  --arch ViT-B-32-quickgelu --blocks 2
-python improve_d_ensemble.py
-python make_table_g.py
-python improve_f_attacks.py
-# Stage 3
-python phase4_a_detector_v1.py
-python phase4_b_more_attacks.py
-python phase4_c_detector_v2.py
-python phase4_c2_deployment_check.py
-python phase4_c3_detector_v3.py
-python phase4_c4_detector_v4.py
-python phase4_d_adaptive.py
-python phase4_d2_orthogonal.py
-python make_table_n_counts.py
-python phase4_e_seeds.py
-python phase5_e2_jpeg_defense.py
-python phase5_f2_bpda.py
-# figures, demo, prototype
-python make_figures.py
-python make_demo_images.py
-python make_app_screenshots.py
-streamlit run app.py
-\end{lstlisting}
-\end{multicols}
 
-\paragraph{Where the numbers come from.} Each table in Chapter~\ref{ch:results}
-reads from a CSV in \texttt{results/} named after it: Tables A--F from
-\texttt{table\_a\_*.csv} to \texttt{table\_f\_*.csv} (with
-\texttt{bootstrap\_ci.csv}, \texttt{table\_paired\_tests.csv} and
-\texttt{detector\_fpr\_full\_test.csv}); the final-system tables from
-\texttt{table\_g\_*} to \texttt{table\_o\_*}, \texttt{table\_e2\_*} and
-\texttt{table\_f2\_*}; the adaptive-attack intervals from
-\texttt{table\_n\_counts.csv} and \texttt{table\_n\_wilson\_ci.csv}; every figure
-from \texttt{make\_figures.py}. No number appears in this report unless it can be
-read from one of these files. They are collected, with commentary and the full
-versions of the shortened tables, in \texttt{results/ALL\_RESULTS.md} in the
-repository. \texttt{make\_bootstrap\_ci.py} draws all resamples from one seeded
-generator, so reordering the models inside it would change the intervals.
+# 3. torchattacks pins requests~=2.25.1 and downgrades it, which can break
+#    streamlit and jupyter in the same environment. Restore it; the resulting
+#    pip warning is harmless because the attack code never uses requests.
+pip install "requests==2.31.0"
+
+# 4. Verify. This must print True.
+python -c "import torch, open_clip, torchattacks; print(torch.cuda.is_available())"
+\end{lstlisting}
+
+The CNN weights from the minor project must be present at the path given by
+\texttt{config.CNN\_WEIGHTS}. No other manual preparation is required; the
+datasets are downloaded by step~1.
+
+\section{The Pipeline}
+
+The scripts form a chain: each consumes the previous one's output. Times are as
+measured on the hardware of Table~\ref{tab:environment}, whose speed varied
+considerably from run to run. Scripts marked \texttt{--probe} can first time a
+few real batches and print an estimate; every long script checkpoints and skips
+work already done.
+
+\begin{lstlisting}[style=sh,caption={Running the full pipeline in order.}]
+# Stage 1 -- the linear probe
+python step1_download_datasets.py     # CIFAKE 120,000 + GenImage 7,000   (~10 min)
+python step2_extract_features.py      # frozen CLIP embeddings         (~5-25 min)
+python step3_train_classifier.py      # fits and folds the linear probe   (~3 min)
+python make_table_a.py                # Table A                           (~2 min)
+python step4_attacks.py               # Table B, subset, attacked images  (~30 min)
+python check_cnn_pgd.py               # Table B strong-PGD verification   (~5 min)
+python step5_attack_detector.py       # detector v1                       (~4 min)
+python check_detector_fpr.py          # v1 false alarms, 20,000 images    (~10 min)
+python step6_genimage_test.py         # Table D                           (~3 min)
+python make_table_d_auroc.py          # Table D AUROC columns             (~1 min)
+python make_paired_tests.py           # McNemar tests + class margin      (~3 min)
+python check_duplicate_images.py      # repeated test images              (~2 min)
+python make_bootstrap_ci.py           # 95% CIs for Tables A and D        (~10 min)
+python step7_jpeg_defense.py          # Table E                           (~3 min)
+python step8_adaptive_attack.py       # Table F, resumable                (~2 h)
+
+# Stage 2 -- the classifier
+python improve_a_mlp_head.py          # MLP head (final) + 90k control    (~5-10 min)
+python improve_b_vitb16.py            # ViT-B/16 probe and MLP head       (~15-35 min)
+python improve_c_finetune.py --arch ViT-B-32-quickgelu --blocks 2   # (capped at 60 min)
+python improve_d_ensemble.py          # CNN + CLIP ensemble               (~5 min)
+python make_table_g.py                # Table G + McNemar
+python improve_f_attacks.py           # Tables H-J                        (~25-40 min)
+
+# Stage 3 -- the detector on the final classifier
+python phase4_a_detector_v1.py        # Table K, attacked images          (~20 min)
+python phase4_b_more_attacks.py       # Table L                           (~70 min)
+python phase4_c_detector_v2.py        # Table M: v2-LR                    (~15 min)
+python phase4_c2_deployment_check.py  # Table M2                          (~20 min)
+python phase4_c3_detector_v3.py       # Table M3                          (~25 min)
+python phase4_c4_detector_v4.py       # Table M4                          (~20 min)
+python phase4_d_adaptive.py           # Table N  (--probe first)          (~2.5 h)
+python phase4_d2_orthogonal.py        # Table N2 (--probe first)          (~1.5 h)
+python make_table_n_counts.py         # counts and 95% CIs for N, N2      (~1 min)
+python phase4_e_seeds.py              # Table O, resumable
+python phase5_e2_jpeg_defense.py      # Table E2                          (~5 min)
+python phase5_f2_bpda.py              # Table F2 (--probe first)          (~40 min-2 h)
+
+# Figures, demo images, prototype
+python make_figures.py                # the nine figures                  (~1 min)
+python make_demo_images.py            # demo_images/                      (~10 min)
+python make_app_screenshots.py        # prototype screenshots             (~2 min)
+streamlit run app.py                  # the prototype
+\end{lstlisting}
+
+Two notes on running this. On an out-of-memory error, reduce
+\texttt{BATCH\_SIZE} in \texttt{config.py} from 16 to 8. And
+\texttt{make\_bootstrap\_ci.py} draws every resample from one seeded generator in
+sequence, so reordering the models inside it would change the published
+intervals even though the seed is unchanged.
+
+\section{Where Each Number in This Report Comes From}
+
+Table~\ref{tab:provenance} maps every table and figure to the file that produced
+it. No number appears in this report unless it can be read from one of these
+files.
+
+\begin{longtable}{@{}p{3.2cm}p{5.6cm}p{4.6cm}@{}}
+\caption{Provenance of every result in this report.}\label{tab:provenance}\\
+\toprule
+\textbf{In this report} & \textbf{Source file in \texttt{results/}} & \textbf{Produced by} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{In this report} & \textbf{Source file in \texttt{results/}} & \textbf{Produced by} \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\emph{Stage 1 (superseded)}} \\
+Table~\ref{tab:tablea} & \texttt{table\_a\_clean\_accuracy.csv}, \texttt{bootstrap\_ci.csv}, \texttt{table\_paired\_tests.csv} & \texttt{make\_table\_a.py}, \texttt{make\_bootstrap\_ci.py}, \texttt{make\_paired\_tests.py} \\
+Table~\ref{tab:tableb} & \texttt{table\_b\_attack\_accuracy.csv}, \texttt{table\_b\_cnn\_strong\_pgd.csv} & \texttt{step4\_attacks.py}, \texttt{check\_cnn\_pgd.py} \\
+Detector v1 & \texttt{table\_c\_attack\_detector.csv}, \texttt{detector\_fpr\_full\_test.csv} & \texttt{step5\_attack\_detector.py}, \texttt{check\_detector\_fpr.py} \\
+Table~\ref{tab:tabled}, Fig.~\ref{fig:gen} & \texttt{table\_d\_genimage.csv}, \texttt{table\_d\_auroc.csv} & \texttt{step6\_genimage\_test.py}, \texttt{make\_table\_d\_auroc.py} \\
+Table~\ref{tab:tableef} & \texttt{table\_e\_jpeg\_defense.csv}, \texttt{table\_f\_adaptive\_attack.csv} & \texttt{step7\_jpeg\_defense.py}, \texttt{step8\_adaptive\_attack.py} \\
+Duplicates & \texttt{duplicate\_test\_images.csv} & \texttt{check\_duplicate\_images.py} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Final system}} \\
+Tables~\ref{tab:tableg}, \ref{tab:mcnemar-g}, Fig.~\ref{fig:confusion} & \texttt{table\_g\_improved\_models.csv}, \texttt{table\_g\_mcnemar.csv} & \texttt{make\_table\_g.py} \\
+Tables~\ref{tab:tableh}, \ref{tab:tablei}, Figs.~\ref{fig:clf}, \ref{fig:eps} & \texttt{table\_h\_phase3\_attacks.csv}, \texttt{table\_i\_phase3\_genimage.csv}, \texttt{table\_j\_phase3\_summary.csv} & \texttt{improve\_f\_attacks.py} \\
+v1 on the final classifier & \texttt{table\_k\_detector\_v1\_mlp.csv}, \texttt{table\_k\_fpr\_clean.csv} & \texttt{phase4\_a\_detector\_v1.py} \\
+Table~\ref{tab:tablem} & \texttt{table\_l\_unseen\_attacks.csv}, \texttt{table\_m\_detector\_v2.csv} & \texttt{phase4\_b\_more\_attacks.py}, \texttt{phase4\_c\_detector\_v2.py} \\
+Tables~\ref{tab:saturation}, \ref{tab:fprm}, \ref{tab:importance} & \texttt{table\_m\_saturation.csv}, \texttt{table\_m\_fpr.csv}, \texttt{table\_m\_importance.csv} & \texttt{phase4\_c\_detector\_v2.py} \\
+Table~\ref{tab:tableo}, Fig.~\ref{fig:det} & \texttt{table\_o\_seeds.csv}, \texttt{table\_o\_per\_seed.csv} & \texttt{phase4\_e\_seeds.py} \\
+Table~\ref{tab:tablem2}, Fig.~\ref{fig:scope} & \texttt{table\_m2\_deployment\_check.csv}, \texttt{table\_m4\_false\_alarms.csv} & \texttt{phase4\_c2\_deployment\_check.py}, \texttt{phase4\_c4\_detector\_v4.py} \\
+Tables~\ref{tab:m4fa}, \ref{tab:m4det} & \texttt{table\_m3\_*.csv}, \texttt{table\_m4\_*.csv} & \texttt{phase4\_c3\_detector\_v3.py}, \texttt{phase4\_c4\_detector\_v4.py} \\
+Table~\ref{tab:tablen} & \texttt{table\_n\_adaptive.csv} & \texttt{phase4\_d\_adaptive.py} \\
+Table~\ref{tab:tablen2}, Fig.~\ref{fig:adaptive} & \texttt{table\_n2\_orthogonal.csv}, \texttt{table\_n\_counts.csv}, \texttt{table\_n\_wilson\_ci.csv} & \texttt{phase4\_d2\_orthogonal.py}, \texttt{make\_table\_n\_counts.py} \\
+Tables~\ref{tab:tablee2}, \ref{tab:tablef2}, Fig.~\ref{fig:jpeg} & \texttt{table\_e2\_jpeg\_defense\_mlp.csv}, \texttt{table\_f2\_adaptive\_attack\_mlp.csv} & \texttt{phase5\_e2\_jpeg\_defense.py}, \texttt{phase5\_f2\_bpda.py} \\
+All figures & \texttt{figures/*.png} & \texttt{make\_figures.py} \\
+\bottomrule
+\end{longtable}
+
+All Stage~1 results are also collected, with commentary, in
+\texttt{results/ALL\_RESULTS.md}, which covers the final system as well.
 
 % ===========================================================================
 \chapter{Classifier and Detector Variants}
 \label{app:variants}
 
-This appendix summarises the variants; full results are in
-\texttt{results/ALL\_RESULTS.md} in the repository.
+This appendix gives the details behind the variants that Chapters~\ref{ch:methodology}
+and~\ref{ch:results} summarise.
 
-\paragraph{Choosing the MLP head.} Sixteen configurations were searched on the
-validation split; the best (512 hidden units, no dropout, weight decay
-$10^{-4}$, best at epoch 28) reached 97.64\% there and was scored on the test
-set once. The same search on ViT-B/16 chose 256 hidden units (97.62\% on
-validation, against 95.21\% for a B/16 linear probe). The fine-tuned variant
-trains CLIP's last two blocks, final layer norm and projection with mixed
-precision; its validation accuracy was 97.1\%, 97.4\%, 97.36\% and 97.85\% after
-its four epochs. The ensemble adds the standardised CNN and CLIP scores with
-equal weight; a weight tuned on validation would over-weight the CNN, which
-scores about 97\% on those images against 94.53\% on test.
+\section{Choosing the MLP head}
 
-\paragraph{Detectors v3 and v4.} Both keep v2-LR's eleven features and FGSM-only
-training. v3 adds CIFAKE training images that have been JPEG-compressed and
-resampled (FGSM applied after the processing); v4 also adds 2{,}000
-GenImage-train photographs shrunk to $32\times32$, none overlapping the test
-set. The intermediate size 24, the Lanczos resampler and JPEG quality 40 never
-appear in training. Table~\ref{tab:m4fa} gives their false alarms at the
-matched threshold.
+Table~\ref{tab:mlpsearch} shows the five best of the sixteen configurations
+searched for the B/32 MLP head, ranked by validation accuracy. The test set was
+not consulted; the winner (512 hidden units, no dropout, weight decay
+$10^{-4}$, best at epoch 28) was scored on it once. The same search on the
+ViT-B/16 embeddings chose 256 hidden units (validation 97.62\%), against
+95.21\% for a B/16 linear probe.
 
 \begin{table}[htbp]
 \centering
-\caption{False alarms (\%) at the matched threshold. * processing never used in
-training.}
-\label{tab:m4fa}
+\caption{MLP-head search on the validation split (top five of sixteen).}
+\label{tab:mlpsearch}
 \small
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Clean images} & \textbf{v2-LR} & \textbf{v3} & \textbf{v4} \\
+\textbf{Hidden units} & \textbf{Dropout} & \textbf{Weight decay} & \textbf{Best epoch} & \textbf{Val.\ acc.\ (\%)} \\
 \midrule
-CIFAKE, resized $32\to24\to32$ & 35.01 & 22.91 & 26.60 \\
-Resized, bilinear*             & 41.46 & 22.64 & 20.44 \\
-Resized, Lanczos*              & 30.12 & 10.06 & 7.00 \\
-256\,px shrunk to 32*          & 31.94 & 14.06 & 5.72 \\
-GenImage test, all             & 99.74 & 99.60 & 96.26 \\
-Food-101, shrunk               & 100.00 & 100.00 & 99.00 \\
+512  & 0.0 & $10^{-4}$ & 28 & 97.64 \\
+1024 & 0.0 & $10^{-2}$ & 37 & 97.61 \\
+512  & 0.0 & $10^{-2}$ & 23 & 97.59 \\
+1024 & 0.0 & $10^{-4}$ & 26 & 97.56 \\
+512  & 0.3 & $10^{-4}$ & 25 & 97.55 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-v3 lowers false alarms on resized CIFAKE images but leaves GenImage almost
-unchanged. v4 flags only 39.04\% of GenImage at 0.5, but at that threshold it
-detects only 6.42\%, 18.18\% and 23.77\% of successful Square attacks at 2, 4 and
-8/255, against 73.14\%, 85.73\% and 93.12\% for v2-LR. Neither removes the scope
-limit, so v2-LR is the main detector, v3 an option in the prototype, and v4
-recorded only.
+\section{The fine-tuned encoder and the ensemble}
+
+The fine-tuned variant unfreezes CLIP's last two transformer blocks, its final
+layer norm and its output projection, and trains them with mixed precision and
+gradient accumulation. Validation accuracy was 97.1\%, 97.4\%, 97.36\% and
+97.85\% after its four epochs, at about six to seven minutes each. The ensemble
+adds the standardised scores of the CNN and the CLIP MLP head with equal
+weight. A weight tuned on the validation split was also computed but is not
+used, because the CNN was trained on those images and scores about 97\% on them
+against 94.53\% on test, which would over-weight it.
+
+\section{Detectors v3 and v4}
+
+Both keep v2-LR's eleven features, its logistic regression and its FGSM-only
+training signal, so PGD and the other four attacks remain unseen. They differ
+in the clean images they are shown.
+
+\paragraph{v3} trains on CIFAKE \emph{training} images only, drawn from the
+10{,}000-image validation split that the classifier itself never fitted. Each
+image receives a randomly drawn realistic processing recipe --- JPEG at quality
+50 to 95, downscale-and-upscale through random sizes with random resamplers,
+enlarge-then-shrink, and combinations, with 15\% left pristine --- and FGSM is
+applied \emph{after} the processing, since the attacker controls the final
+pixels. The intermediate size 24, the Lanczos resampler and JPEG quality 40 are
+never used in training, so the conditions built from them test generalisation
+to unseen processing.
+
+\paragraph{v4} adds GenImage-\emph{train} photographs, real and generated,
+shrunk to $32\times32$ by exactly the routine used for the GenImage test set,
+and FGSM applied after the shrinking. Every candidate was hashed on its final
+pixels and dropped if it matched any test image; 2{,}000 were collected and
+none overlapped. Because v4 trains on GenImage-train and is tested on
+GenImage-test --- different images from the same source --- 300 Food-101
+photographs, a source used nowhere else, are also tested.
+
+Table~\ref{tab:m4fa} gives the false alarms of all three detectors, and
+Table~\ref{tab:m4det} their detection of Square, the only attack on which they
+differ (all three detect every other attack at 100.00\% of successful examples
+at the matched threshold, except v4 on FGSM and PGD at $2/255$, 99.84\% and
+99.90\%).
+
+\begin{table}[htbp]
+\centering
+\caption{False alarms (\%) of v2-LR, v3 and v4 on clean images. Rows marked *
+use processing no detector was trained on.}
+\label{tab:m4fa}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lrcccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{v2-LR}} & \multicolumn{2}{c}{\textbf{v3}} & \multicolumn{2}{c}{\textbf{v4}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\textbf{Clean images} & $n$ & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} \\
+\midrule
+CIFAKE, pristine PNG          & 19{,}000 & 0.00 & 1.59 & 0.01 & 1.59 & 0.00 & 1.59 \\
+CIFAKE, JPEG q90              & 19{,}000 & 0.02 & 6.24 & 0.03 & 5.42 & 0.00 & 6.44 \\
+CIFAKE, JPEG q75              & 19{,}000 & 0.00 & 1.04 & 0.00 & 1.21 & 0.00 & 1.45 \\
+CIFAKE, JPEG q50              & 19{,}000 & 0.00 & 0.05 & 0.00 & 0.03 & 0.00 & 5.57 \\
+CIFAKE, resized $32\to24\to32$ & 19{,}000 & 2.02 & 35.01 & 0.95 & 22.91 & 0.04 & 26.60 \\
+JPEG q40*                     & 5{,}000 & 0.00 & 1.88 & 0.00 & 0.18 & 0.00 & 2.04 \\
+Resized, bilinear*            & 5{,}000 & 2.76 & 41.46 & 1.32 & 22.64 & 0.08 & 20.44 \\
+Resized, Lanczos*             & 5{,}000 & 0.40 & 30.12 & 0.22 & 10.06 & 0.00 & 7.00 \\
+256\,px shrunk to 32*         & 5{,}000 & 0.46 & 31.94 & 0.18 & 14.06 & 0.00 & 5.72 \\
+\midrule
+GenImage test, all            & 7{,}000 & 94.79 & 99.74 & 94.57 & 99.60 & 39.04 & 96.26 \\
+\quad real only               & 3{,}500 & 96.26 & 99.71 & 96.31 & 99.49 & 44.57 & 97.34 \\
+\quad generated only          & 3{,}500 & 93.31 & 99.77 & 92.83 & 99.71 & 33.51 & 95.17 \\
+Food-101, shrunk              & 300     & 98.67 & 100.00 & 99.00 & 100.00 & 74.33 & 99.00 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Detection (\%) of successful Square attacks by the three detectors.}
+\label{tab:m4det}
+\small
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{v2-LR}} & \multicolumn{2}{c}{\textbf{v3}} & \multicolumn{2}{c}{\textbf{v4}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$\epsilon$ & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} & \textbf{@0.5} & \textbf{@m.} \\
+\midrule
+2/255 & 73.14 & 99.16 & 54.90 & 91.55 & 6.42  & 59.46 \\
+4/255 & 85.73 & 99.54 & 74.57 & 96.55 & 18.18 & 84.93 \\
+8/255 & 93.12 & 99.90 & 88.63 & 99.37 & 23.77 & 96.04 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+v3 lowers false alarms on resized CIFAKE images by roughly a third to two thirds
+but leaves GenImage almost unchanged, and loses some Square detection. v4 is
+the only detector that accepts most GenImage photographs at 0.5, but it does so
+by largely ceasing to detect Square. Neither removes the scope limit. v2-LR is
+therefore kept as the main detector, v3 is offered as an option in the
+prototype, and v4 is recorded only.
+
+\section{The threshold trade-off in numbers}
+
+At the matched threshold v2-LR flags 1.59\% of pristine clean images and lets
+5.13\% of images through the orthogonal attack; at 0.5 it flags 0.00\% of
+pristine images and 2.02\% of resized ones, but lets 29.49\% through. The
+matched threshold is lower, so it flags more images of every kind: more
+processed clean images, and more of the images an adaptive attacker has worked
+to make look clean.
 
 % ===========================================================================
 \chapter{Key Code}
 \label{app:code}
 
-The design decisions of Chapter~\ref{ch:methodology} are implemented in a few
-short functions in the repository:
+The extracts below are the parts of the implementation where the design
+decisions of Chapter~\ref{ch:methodology} become concrete. The second and
+third belong to Stage~1, the BPDA attack is used in both stages, and the last
+two belong to the final system. They are reproduced
+from the repository rather than rewritten for the report.
 
-\begin{itemize}
-\item \texttt{models.py}, \texttt{CLIPEncoder} --- the frozen encoder, with the
-resize and normalisation inside the model.
-\item \texttt{step3\_train\_classifier.py} --- folding the scaler into the probe
-and checking that the folded version agrees on 100\% of test images.
-\item \texttt{phase4\_features\_v2.py}, \texttt{extract\_features\_v2} --- the
-eleven detector features, from five passes of the same encoder.
-\item \texttt{step8\_adaptive\_attack.py}, \texttt{JPEGStraightThrough} --- the
-one-line BPDA estimator, \texttt{x + (jpeg(x) - x).detach()}.
-\item \texttt{phase4\_d2\_orthogonal.py}, \texttt{orthogonal\_pgd} --- the
-orthogonal attack: the detector gradient with its component along the
-classifier gradient removed.
-\end{itemize}
+\section{The Frozen CLIP Encoder}
+
+The point of this extract is that resizing and normalisation happen
+\emph{inside} the model, so that both models accept raw $[0,1]$ pixels and a
+perturbation budget means the same thing for each. The freezing is explicit:
+\texttt{requires\_grad\_(False)} on every parameter, and \texttt{eval()} mode.
+
+\begin{lstlisting}[style=py,caption={From \texttt{models.py}: the frozen encoder.}]
+class CLIPEncoder(nn.Module):
+    """Frozen CLIP image encoder.  [0,1] pixels 32x32 -> 512 numbers.
+
+    Inside: resize 32 -> 224, CLIP normalisation, CLIP vision transformer.
+    CLIP weights are NEVER trained (frozen).
+    """
+
+    def __init__(self):
+        super().__init__()
+        clip_model, _, _ = open_clip.create_model_and_transforms(
+            config.CLIP_ARCH, pretrained=config.CLIP_PRETRAINED)
+        self.visual = clip_model.visual          # only the image tower is needed
+        self.register_buffer("mean", torch.tensor(CLIP_MEAN).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(CLIP_STD).view(1, 3, 1, 1))
+        for p in self.parameters():
+            p.requires_grad_(False)              # freeze
+        self.eval()
+
+    def forward(self, x):
+        x = F.interpolate(x, size=(224, 224), mode="bicubic",
+                          align_corners=False).clamp(0, 1)
+        x = (x - self.mean) / self.std
+        return self.visual(x)                    # shape: (batch, 512)
+\end{lstlisting}
+
+\section{Folding the Scaler into the Probe (Stage 1)}
+
+Logistic regression is fitted on standardised embeddings, but the deployed
+classifier must be a single differentiable linear layer so the attacks can pass
+gradients through it. Because standardisation is affine, it can be folded into
+the weights exactly. The agreement check on the following line is what makes
+this safe to rely on: it must report 100\%.
+
+\begin{lstlisting}[style=py,caption={From \texttt{step3\_train\_classifier.py}: folding and verifying.}]
+# fold the scaler into one weight vector w and bias b
+#   scaled x = (x - mean) / scale  ->  z = coef . (x - mean)/scale + intercept
+w = clf.coef_[0] / scaler.scale_
+b = clf.intercept_[0] - np.sum(clf.coef_[0] * scaler.mean_ / scaler.scale_)
+
+# sanity check: the folded version must give the same predictions
+z = X_test @ w + b
+match = np.mean((z > 0).astype(int) == clf.predict(Xte)) * 100
+print(f"Folded classifier agrees with sklearn on {match:.1f}% of test images")
+\end{lstlisting}
+
+\section{The Four v1 Detector Features (Stage 1)}
+
+This is the whole reference-free detector input. Note what is \emph{not} here:
+no clean original, no reference image, nothing but the image under test and the
+model's response to it and to a re-compressed copy of it. That constraint is
+the answer to Limitation~1 of Chapter~\ref{ch:minor}.
+
+\begin{lstlisting}[style=py,caption={From \texttt{step5\_attack\_detector.py}: the four features.}]
+def high_freq_ratio(images):
+    """(N,3,32,32) in [0,1] -> (N,) share of energy outside the low-frequency centre."""
+    gray = images.mean(dim=1)
+    spectrum = torch.fft.fftshift(torch.fft.fft2(gray), dim=(-2, -1)).abs() ** 2
+    h, w = gray.shape[-2:]
+    yy, xx = torch.meshgrid(torch.arange(h), torch.arange(w), indexing="ij")
+    dist = ((yy - h // 2) ** 2 + (xx - w // 2) ** 2).float().sqrt()
+    high = dist > h / 4                          # outer ring = high frequencies
+    return (spectrum[:, high].sum(1) / spectrum.sum(dim=(-2, -1))).numpy()
+
+
+def extract_features(model, images):
+    p = probabilities(model, images)
+    p_jpeg = probabilities(model, jpeg_resave(images))
+    confidence = p.max(1).values
+    entropy = -(p * p.clamp_min(1e-12).log()).sum(1)
+    jpeg_change = (p[:, 1] - p_jpeg[:, 1]).abs()
+    return np.stack([high_freq_ratio(images), confidence.numpy(),
+                     entropy.numpy(), jpeg_change.numpy()], axis=1)
+\end{lstlisting}
+
+\section{The BPDA Adaptive Attack}
+
+The straight-through estimator is one line. Its effect is that the attacker
+optimises against the \emph{true} deployed pipeline --- the forward value is
+genuine JPEG output --- while receiving the gradient of the identity, so the
+non-differentiability of JPEG no longer blocks the attack. This is what makes
+the evaluation in Chapter~\ref{ch:results} an adaptive one rather than a
+measurement of obfuscated gradients.
+
+\begin{lstlisting}[style=py,caption={From \texttt{step8\_adaptive\_attack.py}: the straight-through JPEG.}]
+class JPEGStraightThrough(nn.Module):
+    """Real JPEG going forwards, identity going backwards.
+
+    This is the whole BPDA trick. Without it the gradient through JPEG is useless.
+    """
+
+    def forward(self, x):
+        jpeg = jpeg_resave(x.detach().cpu(), quality=JPEG_QUALITY).to(x.device)
+        return x + (jpeg - x).detach()   # value = jpeg(x), gradient = 1
+
+
+class JPEGDefendedCLIP(nn.Module):
+    """The deployed system from Step 7: compress the image, then classify it."""
+
+    def __init__(self, detector):
+        super().__init__()
+        self.jpeg = JPEGStraightThrough()
+        self.detector = detector
+
+    def forward(self, x):
+        return self.detector(self.jpeg(x))
+\end{lstlisting}
+
+The JPEG routine itself is imported from step~5 rather than reimplemented, so
+that ``JPEG'' denotes exactly the same operation in the detector's feature, in
+the defence, and in the attack against the defence.
+
+\section{The Eleven v2 Features}
+
+All eleven features come from five passes of the same frozen encoder: the
+image and four mildly transformed copies of it. Nothing outside the suspect
+image is used.
+
+\begin{lstlisting}[style=py,caption={From \texttt{phase4\_features\_v2.py}: the v2 features.}]
+def variants(images):
+    """The original plus the four degraded versions, all on the CPU in [0,1]."""
+    return {
+        "orig": images,
+        "jpeg75": jpeg_resave(images, quality=75),     # the same call v1 makes
+        "jpeg50": jpeg_resave(images, quality=50),
+        "blur": _blur(images),
+        "resize": _downscale_upscale(images),
+    }
+
+        p = F.softmax(lg["orig"], dim=1)
+        z = _margin(lg["orig"])
+        p_real = p[:, 1]
+
+        col = {
+            "hf_ratio": torch.from_numpy(high_freq_ratio(chunk)).to(DEVICE),
+            "confidence": p.max(1).values,
+            "entropy": -(p * p.clamp_min(1e-12).log()).sum(1),
+            "jpeg_change": (p_real - F.softmax(lg["jpeg75"], dim=1)[:, 1]).abs(),
+            "jpeg_change_logit": (z - _margin(lg["jpeg75"])).abs(),
+            "blur_change": (p_real - F.softmax(lg["blur"], dim=1)[:, 1]).abs(),
+            "resize_change": (p_real - F.softmax(lg["resize"], dim=1)[:, 1]).abs(),
+        }
+        for t in ("jpeg75", "jpeg50", "blur", "resize"):
+            col[f"cos_{t}"] = 1.0 - F.cosine_similarity(emb["orig"], emb[t], dim=1)
+\end{lstlisting}
+
+\section{One Step of the Orthogonal Attack}
+
+Once an image is misclassified, the attacker removes from the detector's
+gradient its component along the classifier's gradient, so that lowering the
+detector's score does not, to first order, undo the misclassification. An image
+that has become correctly classified again is pulled back instead.
+
+\begin{lstlisting}[style=py,caption={From \texttt{phase4\_d2\_orthogonal.py}: stage 2 of the attack.}]
+feats, logits = features_v2_torch(model, x, want=want)
+dlogit = det.logit_torch(feats)
+g_c = torch.autograd.grad(F.cross_entropy(logits, y), x,
+                          retain_graph=True)[0]
+g_d = torch.autograd.grad(dlogit.sum(), x)[0]
+
+gc, gd = g_c.flatten(1), g_d.flatten(1)
+coef = (gd * gc).sum(1) / gc.pow(2).sum(1).clamp_min(1e-12)
+g_perp = (gd - coef[:, None] * gc).view_as(g_d)
+
+mis = (logits.argmax(1) != y)
+# record what the attacker would keep: misclassified here,
+# and quieter than anything seen so far
+with torch.no_grad():
+    better = mis & (dlogit < best_logit)
+    if better.any():
+        best[better] = x.detach()[better]
+        best_logit[better] = dlogit.detach()[better]
+# a misclassified image hides; one that is not, gets pulled back
+step = torch.where(mis[:, None, None, None],
+                   -alpha2 * g_perp.sign(), alpha1 * g_c.sign())
+\end{lstlisting}

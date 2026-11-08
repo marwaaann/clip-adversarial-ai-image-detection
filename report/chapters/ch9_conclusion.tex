@@ -5,121 +5,60 @@
 \label{sec:limitations}
 
 \begin{itemize}
-\item \textbf{The detector is valid only for native $32\times32$ images.} At
-the matched threshold it flags 30--41\% of resized clean CIFAKE images (35.01\%
-for a $32\to24\to32$ resize, against 2.02\% at 0.5) and up to 100\% of
-downscaled photographs (GenImage 99.74\%, Food-101 100.00\%). Two retrained
-variants did not remove this. In practice it should only be applied to images
-that were never resampled.
-
-\item \textbf{The detector can be evaded.} A 100-step orthogonal attack gets
-5.13\% of images past classifier and detector at the matched threshold and
-29.49\% at 0.5. These rest on 78 images (95\% CIs 2.01--12.46\% and
-20.52--40.38\%). A longer attack, more restarts, or a joint attack on the
-detector and the JPEG defence may do better, and none of these was run.
-
-\item \textbf{Perfect results are conditional.} The 100.00\% detection rates
-and AUROC 1.000 in Tables~\ref{tab:tablem} and~\ref{tab:tableo} hold only for
-pristine CIFAKE images and attackers who ignore the detector. They should not
-be quoted without that qualification.
-
-\item \textbf{The threshold is a trade-off, not a solution.} No single
-threshold gives both few false alarms on processed images and strong
-resistance to adaptive attacks.
-
-\item \textbf{Resolution and backbone.} Every result is at $32\times32$, with
-one backbone family, CLIP ViT-B. The GenImage images were reduced from
-$256\times256$ or larger, discarding most of their pixels, so those figures are
-a lower bound and not comparable with full-resolution benchmarks.
-
-\item \textbf{GenImage varies both classes, with no control.} Its real images
-are ImageNet photographs rather than CIFAR-10, and SD~1.4 is absent, so the
-unseen-generator test does not isolate the generator. Per-generator results
-exist only for the Stage~1 probe.
-
-\item \textbf{Where the detector's data came from.} v1, v2-LR and the seeds
-experiment fit the detector on images from CIFAKE's \emph{test} split, on one
-half of the attack subset, and test it on the other half; no image serves both
-roles, and false alarms are measured on the 19{,}000 test images the detector
-did not fit. v3 and v4 train on training-split images only.
-
-\item \textbf{What the seeds vary.} The three seeds redraw the detector's data
-split, not the classifier's training. BIM, MI-FGSM, APGD-CE and Square were run
-on one 1{,}000-image half, so seeds 43 and 44 test on 501 and 497 of those
-images. Classifier results come from one training run each, and their
-bootstrap intervals capture sampling variability over the test set only.
-
-\item \textbf{Smaller samples for the expensive attacks.} The orthogonal attack
-used 80 images and the BPDA attack on the final classifier 1{,}000, because of
-the 4~GB GPU and measured runtime estimates.
-
-\item \textbf{Repeated test images.} 378 of the 20{,}000 test images (1.89\%)
-are byte-identical to training images. Excluding them moved the CNN by $-0.07$
-and the Stage~1 probe by $-0.02$ points; this was not re-measured for the MLP
-head.
-
-\item \textbf{Demonstration images are favourable cases.} The prototype's
-bundled images were chosen to be classified confidently and called clean, so
-the prototype shows the method working rather than its average behaviour.
+\item \textbf{Native $32\times32$ images only.} At the matched threshold the
+detector flags 30--41\% of resized clean CIFAKE images (35.01\% for
+$32\to24\to32$, against 2.02\% at 0.5) and up to 100\% of downscaled photographs
+(GenImage 99.74\%, Food-101 100.00\%); two retrained variants did not remove
+this (Section~\ref{sec:res-scope}).
+\item \textbf{It can be evaded.} A 100-step orthogonal attack gets 5.13\% of
+images past at the matched threshold and 29.49\% at 0.5, on 78 images (95\% CIs
+2.01--12.46\% and 20.52--40.38\%). Longer, joint or retrained-against attacks
+were not run.
+\item \textbf{Perfect numbers are conditional.} 100.00\% detection and AUROC
+1.000 hold only for pristine CIFAKE images and attackers who ignore the detector.
+\item \textbf{No single threshold is best.} Fewer false alarms on processed
+images and strong resistance to adaptive attacks pull in opposite directions.
+\item \textbf{Resolution, backbone, data.} Every result is at $32\times32$ with
+one backbone family; GenImage figures are a lower bound, vary both classes and
+have no SD~1.4 control; per-generator results exist only for Stage~1.
+\item \textbf{Data provenance.} v1, v2-LR and the seed study fit the detector on
+one half of the attack subset, drawn from CIFAKE's test split, and test on the
+other half; false alarms use the 19{,}000 test images it did not fit. v3 and v4
+train on training-split images.
+\item \textbf{What the seeds vary.} Seeds redraw the detector's split, not the
+classifier's training; each classifier is one training run, with bootstrap
+intervals over test images only. The expensive attacks use 1{,}000 or fewer
+images.
+\item \textbf{Repeated test images.} 378 test images (1.89\%) also occur in
+training; removing them moved the CNN by $-0.07$ and the Stage~1 probe by
+$-0.02$ points, and was not re-measured for the MLP head.
+\item \textbf{Favourable demo images.} The prototype's images were chosen to be
+classified confidently and called clean.
 \end{itemize}
 
 \section{Conclusion}
 
-This project set out to learn whether a CLIP-based detector of AI-generated
-images can withstand adversarial attack, and, when it could not, whether the
-attack can at least be recognised.
-
-On the first question the answer was negative and did not change as the
-classifier improved (RQ1). A frozen CLIP ViT-B/32 encoder with an MLP head
-reached 97.36\% on the 20{,}000 CIFAKE test images, against 94.53\% for the
-minor project's CNN, but PGD at $\epsilon = 2/255$ reduced it to 0.00\%. Every
-attacked CLIP variant, including a partly fine-tuned encoder at 97.80\%,
-stayed at 3.10\% or below, while the CNN kept 51.65\%.
-
-On the second question the answer was positive, within a measured scope
-(RQ2). Detector v2-LR reads only the suspect image and measures how the
-classifier's output and CLIP embedding move under mild re-compression,
-blurring and resizing. Trained on clean and FGSM images only, at a threshold
-matched to a 1.59\% false-alarm rate it detected at least 99.28\% of
-successful attacks from five methods it never saw, including the black-box
-Square attack, over three data splits. The minor project reported 100\%
-detection with a method that needed the clean original and no false-alarm
-rate; this detector needs no original, and both its false-alarm rate and its
-failure cases are reported. Those failure cases are real: it is valid only for
-native $32\times32$ images, flagging 30--41\% of resized clean images and up to
-100\% of downscaled photographs.
-
-Against attackers who know about it (RQ3), the detector resisted a 10-step
-detector-aware attack (at most 0.21\% of images past both) and was partly
-evaded by a 100-step orthogonal attack (5.13\% at the matched threshold,
-29.49\% at 0.5). The JPEG defence restored 90.90--96.85\% accuracy against an
-unaware attacker and held at $2/255$ against an adaptive one, but fell to
-51.30\% at $8/255$.
-
-Taken together: for this task, a stronger representation did not bring
-robustness, but recognising the attack from the image alone did work, on the
-images it was designed for, against attackers who are not unlimited. Detection
-is a useful layer of defence, not a guarantee.
+This project asked whether a CLIP-based detector of AI-generated images can
+withstand adversarial attack and, if not, whether the attack can at least be
+recognised. The answers are in Table~\ref{tab:rq-answers}. A more accurate CLIP
+classifier, at 97.36\% against the CNN's 94.53\%, was not a more robust one.
+An attack can nonetheless be recognised from the suspect image alone: detector
+v2-LR, trained only on FGSM, needs no clean original --- the minor project's
+first flaw --- and reports its false-alarm rate --- its second --- while catching
+at least 99.28\% of successful attacks from five unseen methods. Its failure
+cases are measured as carefully: native $32\times32$ images only, and partly
+evadable by a 100-step orthogonal attack. Detection is a useful layer of
+defence, not a guarantee.
 
 \section{Future Work}
 
 \begin{enumerate}
-\item \textbf{Features that separate attack noise from resampling history.}
-The scope limit comes from features that read both; features that respond to
-the adversarial structure of a perturbation rather than to lost fine detail
-would let the detector accept resized images.
-\item \textbf{Training on adaptive examples.} Adding orthogonal-attack images
-to the detector's training data, and re-attacking, would show whether the
-evasion rate can be pushed down or simply moves.
-\item \textbf{Stronger and joint adaptive attacks.} Longer orthogonal attacks,
-more images, and an attack on the detector and the JPEG defence together would
-tighten the intervals and test the worst case.
-\item \textbf{Attacking the finer-patch backbone.} The ViT-B/16 variants were
-trained but not attacked; attacking them would test whether the $7\times7$
-patch grid is part of the robustness problem.
-\item \textbf{Full resolution.} Repeating the study on full-resolution images
-would separate the resolution limitation from the generalisation question.
-\item \textbf{Adversarially fine-tuned CLIP encoders}
-\cite{schlarmann2024robustclip, mao2023zeroshot} offer a route to robustness
-that keeps the representation's other strengths.
+\item Features that separate attack noise from resampling history, so resized
+images are accepted.
+\item Training the detector on adaptive examples, then attacking it again.
+\item Longer and joint attacks on detector and JPEG defence, on more images.
+\item Attacking the ViT-B/16 variants, to test whether the $7\times7$ patch grid
+matters, and repeating the study at full resolution.
+\item Adversarially fine-tuned CLIP encoders \cite{schlarmann2024robustclip,
+mao2023zeroshot}.
 \end{enumerate}

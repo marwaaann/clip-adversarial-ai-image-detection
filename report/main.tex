@@ -20,6 +20,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{adjustbox}
+\usepackage{multicol}
 \usepackage{amsmath,amssymb}
 \usepackage{longtable}
 \usepackage{array}
@@ -37,6 +38,15 @@
 % Let lines stretch a little rather than run into the margin, and let long
 % file names such as phase4\_c2\_deployment\_check.py break after an underscore.
 \setlength{\emergencystretch}{3em}
+% Contents list chapters and sections only.
+\setcounter{tocdepth}{1}
+% Let floats share pages with text, so fewer pages are left half empty.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
 \renewcommand{\_}{\textunderscore\allowbreak}
 \graphicspath{{figures/}}
 \captionsetup{font=small,labelfont=bf}

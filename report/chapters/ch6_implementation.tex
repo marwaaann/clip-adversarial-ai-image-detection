@@ -38,6 +38,38 @@ measurements. Its screenshots (Figures~\ref{fig:app-analyze}
 to~\ref{fig:app-results}) are taken automatically from the running app with a
 headless browser.
 
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{app_analyze.png}
+\caption{Analyze tab: the image and its $32\times32$ version, with the verdicts
+of the final classifier, the CNN and the detector (v2-LR or v3, matched or 0.5
+threshold, optional JPEG defence).}
+\label{fig:app-analyze}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{app_attack.png}
+\caption{Attack demo tab after PGD at $\epsilon = 8/255$: before and after
+images, whether the verdict flipped, whether the detector caught it, and
+whether JPEG repaired it.}
+\label{fig:app-attack}
+\end{subfigure}
+\caption[Prototype: the Analyze and Attack demo tabs]{The prototype's
+Analyze and Attack demo tabs. Any of six attacks can be run at 2, 4 or 8/255.}
+\label{fig:app-tabs}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{app_results.png}
+\caption[Prototype: the Results tab]{The top of the Results tab: five headline
+numbers read from the result CSVs, followed by the figures and every result
+table.}
+\label{fig:app-results}
+\end{figure}
+
 Two details keep the prototype honest. The detector step reports ``Caught'' or
 ``Missed'' only when the attack actually changed the classifier's verdict. And a
 scope note, ``Where this detector can be trusted'', states that the detector was
@@ -86,34 +118,3 @@ therefore favourable cases, not a random sample.
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\begin{subfigure}[t]{0.49\textwidth}
-\centering
-\includegraphics[width=\linewidth]{app_analyze.png}
-\caption{Analyze tab: the image and its $32\times32$ version, with the verdicts
-of the final classifier, the CNN and the detector (v2-LR or v3, matched or 0.5
-threshold, optional JPEG defence).}
-\label{fig:app-analyze}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}
-\centering
-\includegraphics[width=\linewidth]{app_attack.png}
-\caption{Attack demo tab after PGD at $\epsilon = 8/255$: before and after
-images, whether the verdict flipped, whether the detector caught it, and
-whether JPEG repaired it.}
-\label{fig:app-attack}
-\end{subfigure}
-\caption[Prototype: the Analyze and Attack demo tabs]{The prototype's
-Analyze and Attack demo tabs. Any of six attacks can be run at 2, 4 or 8/255.}
-\label{fig:app-tabs}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.5\textwidth]{app_results.png}
-\caption[Prototype: the Results tab]{The top of the Results tab: five headline
-numbers read from the result CSVs, followed by the figures and every result
-table.}
-\label{fig:app-results}
-\end{figure}

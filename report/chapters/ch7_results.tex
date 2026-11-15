@@ -785,6 +785,15 @@ Unlike Stage~1, the detector does not fall with the defence: v2-LR flags
 $8/255$. This attack targets the defence, not the detector.
 Figure~\ref{fig:jpeg} summarises the three conditions.
 
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig4_jpeg_defence.png}
+\caption[The JPEG defence under both threat models]{Final classifier under PGD
+with no defence, with JPEG against an unaware attacker, and with JPEG against a
+BPDA attacker.}
+\label{fig:jpeg}
+\end{figure}
+
 \begin{table}[htbp]
 \centering
 \caption{The JPEG defence against a BPDA attacker, final classifier, 1{,}000
@@ -807,11 +816,3 @@ $\epsilon$ & \textbf{JPEG, unaware} & \textbf{JPEG, BPDA} & \textbf{No JPEG, BPD
 \end{adjustbox}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.62\textwidth]{fig4_jpeg_defence.png}
-\caption[The JPEG defence under both threat models]{Final classifier under PGD
-with no defence, with JPEG against an unaware attacker, and with JPEG against a
-BPDA attacker.}
-\label{fig:jpeg}
-\end{figure}

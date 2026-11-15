@@ -3,66 +3,50 @@
 
 \section{What the Minor Project Did}
 
-The minor project trained a convolutional neural network from scratch to
-separate real photographs from AI-generated images on CIFAKE
-\cite{bird2024cifake}. It has three convolutional blocks with 32, 64 and 128
-channels ($3\times3$ kernels, padding~1, ReLU, $2\times2$ max pooling), a
-256-unit dense layer with dropout $p = 0.5$, and a two-way output. It takes
-$32\times32$ RGB pixels in $[0,1]$ and normalises them internally to $[-1,1]$.
-It reached \textbf{94.53\%} on CIFAKE's 20{,}000 test images, a figure we
-reproduced exactly from the saved weights. Attacked with FGSM
-\cite{goodfellow2015fgsm}, its accuracy collapsed, and it proposed an attack
-detector based on how far the image's pixels differ from the original, reported
-as achieving a 100\% detection rate. That detector had two limitations.
+The minor project trained a CNN from scratch on CIFAKE \cite{bird2024cifake}: three convolutional blocks
+with 32, 64 and 128 channels ($3\times3$ kernels, padding~1, ReLU, $2\times2$
+max pooling), a 256-unit dense layer with dropout $p = 0.5$, and a two-way
+output, taking $32\times32$ RGB pixels in $[0,1]$ normalised internally to
+$[-1,1]$. It reached \textbf{94.53\%} on CIFAKE's 20{,}000 test images, reproduced exactly from the saved weights. Under FGSM
+\cite{goodfellow2015fgsm} its accuracy collapsed, and it proposed a detector based on the pixel difference from the original, reported at 100\% detection. The CNN is reused unchanged, weights included, as the baseline
+(Table~\ref{tab:minor-vs-major}). Its detector had two limitations.
 
 \section{Limitation 1: It Required the Clean Original}
 
-The method thresholds a measure of $\lVert x' - x \rVert$ between the suspect
-image $x'$ and the clean image $x$ it came from. In deployment $x$ is not
-available: a platform receives only the uploaded image, and if it had the clean
-original it could simply classify that instead. The detector was
-\emph{reference-based}, whereas a deployable detector must be
-\emph{reference-free}, deciding from the one image in front of it. This
-motivates the detector of Section~\ref{sec:detector-design}.
+The method thresholds $\lVert x' - x \rVert$ between the suspect image $x'$ and
+its clean original $x$, but a platform receives only the uploaded image; had it
+the original, it could simply classify that. The detector was \emph{reference-based}; a
+deployable one must be \emph{reference-free}, deciding from the one image in
+front of it (Section~\ref{sec:detector-design}).
 
 \section{Limitation 2: No False-Positive Rate Was Reported}
 
-A detection rate alone cannot be falsified: a detector that answers
-``attacked'' for every input scores 100\% by construction and is useless. A
-detection rate means something only alongside the false-positive rate, or as a
-threshold-free AUROC. This project reports the false-positive rate everywhere a
-detection rate appears, measures it on all clean test images the detector did
-not train on, and separately on processed clean images.
+A detector that flags every input scores 100\% detection and is useless, so a
+detection rate needs the false-positive rate, or a threshold-free AUROC. This project reports it wherever a detection rate appears, on held-out clean and on processed clean images.
 
-\section{What Carries Over and What Changes}
-
-The CNN is carried over unchanged, weights included, so that the baseline is
-the real prior system and not a re-implementation whose quality could decide the
-comparison. Table~\ref{tab:minor-vs-major} summarises the differences.
-
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
 \caption{The minor project compared with this one.}
 \label{tab:minor-vs-major}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{3.0cm}p{4.5cm}p{7.6cm}@{}}
+\setstretch{1.0}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{8.7cm}@{}}
 \toprule
  & \textbf{Minor project} & \textbf{This project} \\
 \midrule
 Classifier & CNN trained from scratch &
-The same CNN as a baseline; frozen CLIP with a linear probe (Stage~1), then
-with an MLP head (final) \\
-Dataset & CIFAKE & Full CIFAKE, plus 7{,}000 GenImage images from seven
-unseen generators \\
-Attacks & FGSM & FGSM, PGD, BIM, MI-FGSM, APGD-CE and black-box Square at three
-budgets; attacks aimed at the detector \\
+Same CNN as baseline; frozen CLIP + linear probe (Stage~1), then + MLP head \\
+Dataset & CIFAKE & Full CIFAKE, plus 7{,}000 GenImage images, seven unseen
+generators \\
+Attacks & FGSM & FGSM, PGD, BIM, MI-FGSM, APGD-CE, black-box Square at three
+budgets; attacks on the detector \\
 Attack detection & Pixel difference from the clean original & Eleven features
-from a single image (v2-LR), no reference needed \\
+from a single image (v2-LR), no reference \\
 Reporting & 100\% detection, no false-alarm rate & Detection of successful
-attacks, false alarms on 19{,}000 clean and on processed images, three splits,
+attacks, false alarms on 19{,}000 clean and processed images, three splits,
 confidence intervals \\
-Defence & None & JPEG re-compression against an unaware and a BPDA attacker \\
+Defence & None & JPEG re-compression, unaware and BPDA attacker \\
 \bottomrule
 \end{tabular}
 \end{table}

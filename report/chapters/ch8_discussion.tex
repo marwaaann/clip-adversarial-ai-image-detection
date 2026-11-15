@@ -8,7 +8,7 @@ Chapter~\ref{ch:results}, not something the experiments proved.
 
 The first hypothesis, that a frozen vision--language representation would
 resist attack better than a small network trained from scratch, failed
-(Tables~\ref{tab:tableb} and~\ref{tab:tableh}). Clean accuracy rose through
+(Tables~\ref{tab:stage1} and~\ref{tab:tableh}). Clean accuracy rose through
 Stage~2, but no CLIP-based classifier, linear, non-linear, fine-tuned or
 ensembled, kept meaningful accuracy under PGD at the smallest budget; only the
 CNN did. Because the weakness survived every head, it is likely to lie in the
@@ -59,7 +59,7 @@ detection but left the classifier right more often. A likely explanation is the
 conflict Bryniarski \emph{et al.} \cite{bryniarski2021orthogonal} describe: the
 two gradients point in different directions and a weighted sum mostly cancels
 them. Projecting one orthogonally to the other over 100 steps removed that
-conflict (Table~\ref{tab:tablen2}). The matched threshold limited the damage,
+conflict (Table~\ref{tab:tablen}). The matched threshold limited the damage,
 which is the other side of the trade-off in Section~\ref{sec:tradeoff}: the
 lower threshold flags more processed clean images and also more of what an
 adaptive attacker leaves behind. The orthogonal result rests on 78 images, so
@@ -70,17 +70,17 @@ looks for, but also most of the attack, so few images get past both.
 
 In Stage~1 the detector and the JPEG defence rested on the same property,
 fragility under compression, and the BPDA attack on the defence also weakened
-v1 (Table~\ref{tab:tableef}). On the final system the same attack still breaks
+v1 (Table~\ref{tab:stage1}). On the final system the same attack still breaks
 the defence at $8/255$, but v2-LR flags almost all of its images
-(Table~\ref{tab:tablef2}). A likely explanation is that v2-LR's other features
+(Table~\ref{tab:jpeg}). A likely explanation is that v2-LR's other features
 are not defeated by making a perturbation survive JPEG. A joint attack on both,
 not run here, would plausibly do better.
 
 \section{Other Observations}
 
-FGSM accuracy did not fall as the budget grew (Tables~\ref{tab:tableb}
+FGSM accuracy did not fall as the budget grew (Tables~\ref{tab:stage1}
 and~\ref{tab:tableh}), plausibly because one large step overshoots on a loss
 surface that is not locally linear. The high-frequency ratio carried almost no
 weight, plausibly because a $32\times32$ image is already dominated by
 high-frequency content. On GenImage the probe's per-generator advantage was
-largely a threshold effect (Table~\ref{tab:tabled}).
+largely a threshold effect (Table~\ref{tab:stage1}).

@@ -34,36 +34,43 @@ The prototype, \texttt{app.py}, runs the final system on a single image
 (\texttt{streamlit run app.py}). It imports the project's own models, attacks
 and detector features rather than re-implementing them, and reads every
 headline number from the result CSVs, so it cannot diverge from the
-measurements. Its screenshots (Figures~\ref{fig:app-analyze}
-to~\ref{fig:app-results}) are taken automatically from the running app with a
+measurements. Its screenshots are taken automatically from the running app with a
 headless browser.
 
-\begin{figure}[!htbp]
-\centering
-\begin{subfigure}[t]{0.49\textwidth}
-\centering
-\includegraphics[width=\linewidth]{app_analyze.png}
-\caption{Analyze tab: the image and its $32\times32$ version, with the verdicts
-of the final classifier, the CNN and the detector (v2-LR or v3, matched or 0.5
-threshold, optional JPEG defence).}
-\label{fig:app-analyze}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}
-\centering
-\includegraphics[width=\linewidth]{app_attack.png}
-\caption{Attack demo tab after PGD at $\epsilon = 8/255$: before and after
-images, whether the verdict flipped, whether the detector caught it, and
-whether JPEG repaired it.}
-\label{fig:app-attack}
-\end{subfigure}
-\caption[Prototype: the Analyze and Attack demo tabs]{The prototype's
-Analyze and Attack demo tabs. Any of six attacks can be run at 2, 4 or 8/255.}
-\label{fig:app-tabs}
-\end{figure}
+Figure~\ref{fig:app-analyze} shows the first tab. The left side shows the
+uploaded image and the $32\times32$ version the models actually see; the right
+side shows three verdicts, one from each model and one from the detector.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.5\textwidth]{app_results.png}
+\includegraphics[width=\textwidth]{app_analyze.png}
+\caption[Prototype: the Analyze tab]{The Analyze tab on a bundled demo image:
+the image and its $32\times32$ version, with the verdicts of the final
+classifier, the CNN and the detector (v2-LR or v3, matched or 0.5 threshold,
+optional JPEG defence).}
+\label{fig:app-analyze}
+\end{figure}
+
+Figure~\ref{fig:app-attack} shows the attack demonstration. Compare the two
+images: they look the same, yet the verdict underneath flips, and the row below
+reports whether the detector caught the attack and whether JPEG repaired it.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{app_attack.png}
+\caption[Prototype: the Attack demo tab]{The Attack demo tab after PGD at
+$\epsilon = 8/255$. Any of six attacks can be run at 2, 4 or 8/255; the before
+and after images are shown with their verdicts.}
+\label{fig:app-attack}
+\end{figure}
+
+Figure~\ref{fig:app-results} shows the Results tab, which opens with five
+headline numbers read directly from the result files, so the prototype always
+shows the measured values.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{app_results.png}
 \caption[Prototype: the Results tab]{The top of the Results tab: five headline
 numbers read from the result CSVs, followed by the figures and every result
 table.}
@@ -95,22 +102,22 @@ therefore favourable cases, not a random sample.
 \texttt{config.py}, \texttt{models.py} & Settings; the CNN, the CLIP encoder, loaders & --- \\
 \multicolumn{3}{@{}l}{\emph{Stage 1 --- the linear probe}} \\
 \texttt{step1\_download\_datasets.py}, \texttt{step2\_extract\_features.py} & CIFAKE (120{,}000 images), GenImage test set (7{,}000); frozen CLIP embeddings & Data, features \\
-\texttt{step3\_train\_classifier.py}, \texttt{make\_table\_a.py} & Linear probe with the scaler folded in & Table~\ref{tab:tablea} \\
-\texttt{step4\_attacks.py}, \texttt{check\_cnn\_pgd.py} & FGSM and PGD on CNN and probe; 50-step CNN check & Table~\ref{tab:tableb} \\
+\texttt{step3\_train\_classifier.py}, \texttt{make\_table\_a.py} & Linear probe with the scaler folded in & Table~\ref{tab:stage1} \\
+\texttt{step4\_attacks.py}, \texttt{check\_cnn\_pgd.py} & FGSM and PGD on CNN and probe; 50-step CNN check & Table~\ref{tab:stage1} \\
 \texttt{step5\_attack\_detector.py}, \texttt{check\_detector\_fpr.py} & Detector v1 and its false alarms & Section~\ref{sec:stage1} \\
-\texttt{step6\_genimage\_test.py}, \texttt{make\_table\_d\_auroc.py} & The seven unseen generators & Table~\ref{tab:tabled} \\
-\texttt{step7\_jpeg\_defense.py}, \texttt{step8\_adaptive\_attack.py} & JPEG defence; BPDA attack on it & Table~\ref{tab:tableef} \\
-\texttt{make\_paired\_tests.py}, \texttt{make\_bootstrap\_ci.py}, \texttt{check\_duplicate\_images.py} & McNemar tests, bootstrap intervals, repeated test images & Tables~\ref{tab:tablea}, \ref{tab:tabled} \\
+\texttt{step6\_genimage\_test.py}, \texttt{make\_table\_d\_auroc.py} & The seven unseen generators & Table~\ref{tab:stage1} \\
+\texttt{step7\_jpeg\_defense.py}, \texttt{step8\_adaptive\_attack.py} & JPEG defence; BPDA attack on it & Table~\ref{tab:stage1} \\
+\texttt{make\_paired\_tests.py}, \texttt{make\_bootstrap\_ci.py}, \texttt{check\_duplicate\_images.py} & McNemar tests, bootstrap intervals, repeated test images & Table~\ref{tab:stage1} \\
 \multicolumn{3}{@{}l}{\emph{Stage 2 --- the classifier}} \\
-\texttt{improve\_a/b/c/d\_*.py}, \texttt{make\_table\_g.py} & MLP head (final), 90k probe, ViT-B/16, fine-tuned CLIP, ensemble; McNemar tests & Tables~\ref{tab:tableg}, \ref{tab:mcnemar-g} \\
+\texttt{improve\_a/b/c/d\_*.py}, \texttt{make\_table\_g.py} & MLP head (final), 90k probe, ViT-B/16, fine-tuned CLIP, ensemble; McNemar tests & Table~\ref{tab:tableg} \\
 \texttt{improve\_f\_attacks.py} & FGSM, PGD and GenImage on every model & Tables~\ref{tab:tableh}, \ref{tab:tablei} \\
 \multicolumn{3}{@{}l}{\emph{Stage 3 --- the detector on the final classifier}} \\
 \texttt{phase4\_a\_detector\_v1.py}, \texttt{phase4\_b\_more\_attacks.py} & v1 on the final classifier; BIM, MI-FGSM, APGD-CE, Square & Tables~\ref{tab:saturation}, \ref{tab:tablem} \\
 \texttt{phase4\_features\_v2.py}, \texttt{phase4\_c\_detector\_v2.py} & The eleven features; v2-LR, v2-MLP & Tables~\ref{tab:tablem}--\ref{tab:importance} \\
 \texttt{phase4\_c2/c3/c4\_*.py} & False alarms on processed images; v3, v4 & Table~\ref{tab:tablem2} \\
-\texttt{phase4\_d\_adaptive.py}, \texttt{phase4\_d2\_orthogonal.py}, \texttt{make\_table\_n\_counts.py} & Attacks aimed at the detector; Wilson intervals & Tables~\ref{tab:tablen}, \ref{tab:tablen2} \\
+\texttt{phase4\_d\_adaptive.py}, \texttt{phase4\_d2\_orthogonal.py}, \texttt{make\_table\_n\_counts.py} & Attacks aimed at the detector; Wilson intervals & Table~\ref{tab:tablen} \\
 \texttt{phase4\_e\_seeds.py} & v2-LR over three seeds & Table~\ref{tab:tableo} \\
-\texttt{phase5\_e2\_jpeg\_defense.py}, \texttt{phase5\_f2\_bpda.py} & JPEG defence on the final classifier & Tables~\ref{tab:tablee2}, \ref{tab:tablef2} \\
+\texttt{phase5\_e2\_jpeg\_defense.py}, \texttt{phase5\_f2\_bpda.py} & JPEG defence on the final classifier & Table~\ref{tab:jpeg} \\
 \midrule
 \texttt{make\_figures.py}, \texttt{make\_demo\_images.py}, \texttt{make\_app\_screenshots.py} & Figures (values read from CSVs), demo images, screenshots & Figures \\
 \texttt{app.py} & The Streamlit prototype & Section~\ref{sec:prototype} \\

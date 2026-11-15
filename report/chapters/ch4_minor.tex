@@ -11,16 +11,16 @@ $[-1,1]$. It reached \textbf{94.53\%} on CIFAKE's 20{,}000 test images, reproduc
 \cite{goodfellow2015fgsm} its accuracy collapsed, and it proposed a detector based on the pixel difference from the original, reported at 100\% detection. The CNN is reused unchanged, weights included, as the baseline
 (Table~\ref{tab:minor-vs-major}). Its detector had two limitations.
 
-\section{Limitation 1: It Required the Clean Original}
+\section{Two Limitations}
 
+\paragraph{1. It required the clean original.}
 The method thresholds $\lVert x' - x \rVert$ between the suspect image $x'$ and
 its clean original $x$, but a platform receives only the uploaded image; had it
 the original, it could simply classify that. The detector was \emph{reference-based}; a
 deployable one must be \emph{reference-free}, deciding from the one image in
 front of it (Section~\ref{sec:detector-design}).
 
-\section{Limitation 2: No False-Positive Rate Was Reported}
-
+\paragraph{2. No false-positive rate was reported.}
 A detector that flags every input scores 100\% detection and is useless, so a
 detection rate needs the false-positive rate, or a threshold-free AUROC. This project reports it wherever a detection rate appears, on held-out clean and on processed clean images.
 

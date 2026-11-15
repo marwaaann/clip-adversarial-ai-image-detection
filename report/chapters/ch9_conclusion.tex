@@ -9,24 +9,20 @@
 (Section~\ref{sec:res-scope}). It should only be applied to images that were
 never resampled; two retrained variants did not remove this.
 \item \textbf{The detector can be evaded} by a 100-step orthogonal attack
-(Table~\ref{tab:tablen2}), measured on only 78 images. A longer attack, more
-restarts, or a joint attack on the detector and the JPEG defence may do better;
-none was run.
+(Table~\ref{tab:tablen}), measured on only 78 images. (80 images were attacked, a limit set by the 4~GB GPU, as was the
+1{,}000-image BPDA run). A longer or joint attack may do better; none was run.
 \item \textbf{Perfect results are conditional.} The 100.00\% detection rates and
 AUROC 1.000 in Tables~\ref{tab:tablem} and~\ref{tab:tableo} hold only for
 pristine CIFAKE images and attackers who ignore the detector.
 \item \textbf{Resolution and backbone.} Every result is at $32\times32$ with one
 backbone family, CLIP ViT-B. GenImage images were reduced from $256\times256$
 or larger, so those figures are a lower bound and not comparable with
-full-resolution benchmarks.
-\item \textbf{GenImage varies both classes, with no control.} Its real images
-are ImageNet photographs and SD~1.4 is absent, so the test does not isolate the
-generator; per-generator results exist only for the Stage~1 probe.
+full-resolution benchmarks. GenImage's real images are ImageNet photographs
+and SD~1.4 is absent, so it does not isolate the generator.
 \item \textbf{What the seeds vary.} The three seeds redraw the detector's split,
 not the classifier's training. Classifier results come from one training run
 each, and their bootstrap intervals capture test-set sampling only.
-\item \textbf{Smaller samples for expensive attacks}: 80 images (orthogonal)
-and 1{,}000 (BPDA on the final classifier), because of the 4~GB GPU.
+
 \item \textbf{Repeated test images.} 378 test images are byte-identical to
 training images; their effect was measured for the CNN and the Stage~1 probe
 (Section~\ref{sec:stage1}) but not for the MLP head.

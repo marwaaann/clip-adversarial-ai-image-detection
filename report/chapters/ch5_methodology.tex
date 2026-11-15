@@ -1,11 +1,13 @@
 \chapter{Methodology and System Design}
 \label{ch:methodology}
 
-Figure~\ref{fig:pipeline} shows the final system.
+Figure~\ref{fig:pipeline} shows the final system. The top row, read left to right, is the
+path to a REAL or FAKE verdict; the bottom row is the attack detector, which
+needs only the same input image.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\resizebox{0.8\textwidth}{!}{%
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   node distance = 5mm,
   box/.style   = {draw, rounded corners=2pt, align=center, font=\footnotesize,
@@ -54,14 +56,11 @@ used in full: 100{,}000 training images and 20{,}000 test images, each split
 exactly half real and half generated, so chance is 50\%. From Stage~2 on, a
 10{,}000-image validation split is carved out of the training set and every
 choice (architecture, regularisation, stopping epoch, blend weight) is made on
-it; the test set is used once per model. Of the 20{,}000 test images, 378
-(1.89\%) are byte-identical to a training image, a property of the dataset's
-own split.
+it; the test set is used once per model. Of the 20{,}000 test images, 378 (1.89\%) are byte-identical to a training image.
 
 \paragraph{The attack subset.} Attacks use a fixed, stratified subset of 2{,}000 test images (1{,}000
 generated, 1{,}000 real), drawn once with seed 42.
-The attack detector trains on one half of it and is tested on the other. Clean
-accuracy is always measured on all 20{,}000 test images.
+The detector trains on one half and is tested on the other.
 
 \paragraph{GenImage.} The unseen-generator test uses Tiny-GenImage
 \cite{zhu2023genimage}: 500 images from each of seven generators (ADM, BigGAN,
@@ -95,23 +94,18 @@ precision; a full single-precision pass changes 5 of the 20{,}000 predictions
 and leaves accuracy at 94.95\%. All attacks run in single precision.
 
 \paragraph{Stage 2: the final classifier and the alternatives.} Six
-alternatives were trained on the remaining 90{,}000 training images:
-\begin{itemize}
-\item \textbf{CLIP B/32 + MLP head (final):} standardised embedding, one hidden
-layer of 512 ReLU units, two outputs; AdamW (learning rate $10^{-3}$, weight
-decay $10^{-4}$) with early stopping (patience 10) on the validation split, the
-configuration chosen by a validation search over hidden size, dropout and
-weight decay;
-\item \textbf{a linear probe on the same 90{,}000 images}, a control for the
-smaller training set;
-\item \textbf{CLIP ViT-B/16} with a linear probe and with an MLP head, to test a
-finer $14\times14$ patch grid;
-\item \textbf{CLIP with its last two transformer blocks fine-tuned}, with mixed
-precision and gradient accumulation to fit the 4~GB GPU;
-\item \textbf{a CNN + CLIP ensemble}, an equal-weight sum of standardised
-scores (fixed at 0.5, because the CNN was trained on the validation images).
-\end{itemize}
-The frozen B/32 MLP head was kept: the fine-tuned model and the ensemble were
+alternatives were trained on the remaining 90{,}000 training images. The
+\textbf{final classifier, CLIP B/32 + MLP head}, passes the standardised
+embedding through one hidden layer of 512 ReLU units to two outputs, trained
+with AdamW (learning rate $10^{-3}$, weight decay $10^{-4}$) and early stopping
+(patience 10), its configuration chosen by a validation search over hidden
+size, dropout and weight decay. The others are \textbf{a linear probe on the
+same 90{,}000 images} (a control for the smaller training set); \textbf{CLIP
+ViT-B/16} with a linear probe and with an MLP head (a finer $14\times14$ patch
+grid); \textbf{CLIP with its last two blocks fine-tuned} (mixed precision and
+gradient accumulation, to fit the 4~GB GPU); and \textbf{a CNN + CLIP ensemble}
+(an equal-weight sum of standardised scores, fixed at 0.5 because the CNN was
+trained on the validation images). The frozen B/32 MLP head was kept: the fine-tuned model and the ensemble were
 slightly more accurate but not more robust (Section~\ref{sec:res-clf}).
 
 \section{Threat Model and Attacks}
@@ -174,8 +168,7 @@ An MLP on the same features (v2-MLP) did no better.
 
 \paragraph{Two thresholds.}\label{sec:thresholds}
 At the default 0.5 threshold v2-LR almost never fires on clean CIFAKE images,
-which hides its behaviour at a realistic false-alarm rate. A \textbf{matched}
-threshold is therefore also reported: the score quantile at which v2-LR flags
+so a \textbf{matched} threshold is also reported: the score quantile at which v2-LR flags
 1.59\% of the 19{,}000 clean test images it never trained on, the same rate as
 v1. It is the prototype's default; Section~\ref{sec:res-scope} shows that the
 choice is a trade-off.
@@ -205,9 +198,8 @@ untouched.
 2 random restarts at $\epsilon = 8/255$. The first 20 steps (size
 $\epsilon/4$) cause the misclassification; afterwards each step (size
 $\epsilon/10$) descends the detector's logit orthogonally to the
-classifier-loss gradient, stepping back towards misclassification whenever
-needed, and the misclassified iterate with the lowest detector score is kept.
-Its measured cost limited it to 80 images.
+classifier-loss gradient, keeping the misclassified iterate with the lowest detector score; its
+measured cost limited it to 80 images.
 \end{enumerate}
 An image \textbf{fools both} if the classifier was right before the attack and
 wrong after it, and the detector does not flag it; the rate is over the images
@@ -225,12 +217,9 @@ because a measured estimate for 2{,}000 was 4.26 hours.
 
 \section{Evaluation Protocol}
 
-Paired comparisons use McNemar's exact test; intervals use 10{,}000 bootstrap
-resamples.
-\textbf{Detection} is measured on \emph{successful} attacks only (right before,
-wrong after), since a failed attack barely changes the image. \textbf{False
-alarms} are measured on the 19{,}000 clean test images the detector did not
-train on, and on processed clean images; \textbf{AUROC} gives a threshold-free
-summary; small-sample rates carry 95\% Wilson intervals. The detector's
-train/test split is redrawn with seeds 42, 43 and 44 and results are reported
-as mean $\pm$ standard deviation.
+Paired comparisons use McNemar's exact test and intervals 10{,}000 bootstrap
+resamples (Wilson intervals for small samples). \textbf{Detection} counts
+\emph{successful} attacks only, since a failed attack barely changes the image;
+\textbf{false alarms} use the 19{,}000 clean test images the detector did not
+train on, and processed clean images. The detector's split is redrawn with
+seeds 42, 43 and 44 (mean $\pm$ standard deviation).

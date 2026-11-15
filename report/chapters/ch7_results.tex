@@ -1,12 +1,11 @@
 \chapter{Results and Analysis}
 \label{ch:results}
 
-This chapter reports the measurements. Interpretation is deferred to
-Chapter~\ref{ch:discussion}. Section~\ref{sec:stage1} reports Stage~1, the
-linear-probe system, which the rest of the project replaced; its results are
-kept because they motivated what followed, and every table in that section is
-labelled as superseded. Sections~\ref{sec:res-clf} onwards report the final
-system: the frozen CLIP ViT-B/32 encoder with the MLP head, and detector v2-LR.
+This chapter states every result once; Chapters~\ref{ch:discussion}
+and~\ref{ch:conclusion} refer back to it. Section~\ref{sec:stage1} reports the
+superseded Stage~1 system, kept because it motivated what followed;
+Sections~\ref{sec:res-clf} onwards report the final system, the frozen CLIP
+ViT-B/32 encoder with the MLP head and detector v2-LR.
 
 % ===========================================================================
 \section{Stage 1: The Linear-Probe System (Superseded)}
@@ -29,6 +28,7 @@ Clean accuracy on the 20{,}000 CIFAKE test images, with 95\% bootstrap
 intervals. Errors are (generated called real) / (real called generated).}
 \label{tab:tablea}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -112,6 +112,7 @@ Figure~\ref{fig:gen} plots them.
 scored against all 3{,}500 real images.}
 \label{tab:tabled}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -136,7 +137,7 @@ Wukong               & 89.40 & \textbf{93.40} & \textbf{0.809} & 0.711 \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig3_generalisation.png}
+\includegraphics[width=0.72\textwidth]{fig3_generalisation.png}
 \caption[Stage 1: per-generator accuracy on GenImage]{\textbf{Stage 1
 (linear probe).} Per-generator accuracy on GenImage. Per-generator results were
 not measured for the final MLP head (Section~\ref{sec:res-gen}).}
@@ -157,7 +158,7 @@ JPEG defence ($q = 75$) on the CLIP probe, 2{,}000-image subset. Accuracy (\%)
 except the last column.}
 \label{tab:tableef}
 \small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -223,6 +224,7 @@ CLIP B/32, last blocks fine-tuned  & 97.80 & [97.60, 98.00] & 98.39 & 97.21 & 16
 \caption{McNemar exact tests of each classifier against the CNN (94.53\%).}
 \label{tab:mcnemar-g}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -247,7 +249,7 @@ and 285 real images called generated, against the CNN's 330 and 764
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig6_confusion_matrices.png}
+\includegraphics[width=0.68\textwidth]{fig6_confusion_matrices.png}
 \caption[Confusion matrices: CNN and final classifier]{Confusion matrices of
 the CNN and the final classifier on the 20{,}000 CIFAKE test images.}
 \label{fig:confusion}
@@ -297,7 +299,7 @@ stronger 50-step, 5-restart PGD the CNN scores 48.85, 9.10 and 0.35\%.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig7_accuracy_vs_robustness.png}
+\includegraphics[width=0.8\textwidth]{fig7_accuracy_vs_robustness.png}
 \caption[Clean accuracy against robustness]{Clean accuracy (left, 95\% CI)
 against accuracy under PGD (right) for every classifier. Higher clean accuracy
 brought no robustness.}
@@ -306,20 +308,24 @@ brought no robustness.}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.85\textwidth]{fig1_accuracy_vs_epsilon.png}
-\caption[Accuracy against perturbation budget]{The CNN and the final
-classifier under FGSM and PGD. The CNN's PGD curve uses the stronger 50-step,
-5-restart attack.}
-\label{fig:eps}
-\end{figure}
-
-\begin{figure}[htbp]
+\begin{subfigure}[c]{0.42\textwidth}
 \centering
-\includegraphics[width=0.95\textwidth]{fig5_attack_example.png}
-\caption[An adversarial example]{A test image before and after PGD at
-$\epsilon = 8/255$ against the final classifier, with the difference
-amplified $16\times$. The verdict changes from FAKE to REAL.}
+\includegraphics[width=\linewidth]{fig1_accuracy_vs_epsilon.png}
+\caption{The CNN and the final classifier under FGSM and PGD. The CNN's PGD
+curve uses the stronger 50-step, 5-restart attack.}
+\label{fig:eps}
+\end{subfigure}\hfill
+\begin{subfigure}[c]{0.55\textwidth}
+\centering
+\includegraphics[width=\linewidth]{fig5_attack_example.png}
+\caption{A test image before and after PGD at $\epsilon = 8/255$ against the
+final classifier, difference amplified $16\times$. The verdict changes from
+FAKE to REAL.}
 \label{fig:example}
+\end{subfigure}
+\caption[Accuracy against budget, and an adversarial example]{Accuracy against
+perturbation budget (a), and one adversarial example (b).}
+\label{fig:eps-example}
 \end{figure}
 
 \subsection{Unseen generators}
@@ -335,6 +341,7 @@ accuracy 30.34\%).
 \caption{GenImage, 7{,}000 images from seven unseen generators.}
 \label{tab:tablei}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -376,6 +383,7 @@ images moves by 10.4029. Measured on the logit, the separation is large.
 output, measured on the probability and on the logit margin (medians).}
 \label{tab:saturation}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -453,6 +461,7 @@ feature added flags 1.18\%.
 \caption{False alarms (\%) on pristine clean CIFAKE images, 0.5 threshold.}
 \label{tab:fprm}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -477,6 +486,7 @@ The high-frequency ratio again contributes nothing.
 \caption{v2-LR's features: single-feature AUROC and standardised weight.}
 \label{tab:importance}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llcc@{}}
 \toprule
@@ -541,7 +551,7 @@ other four, which were attacked only on seed 42's held-out half.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{fig2_detector_unseen_attacks.png}
+\includegraphics[width=0.8\textwidth]{fig2_detector_unseen_attacks.png}
 \caption[Detection of unseen attacks]{Successful attacks caught by v2-LR (three
 seeds, error bars one standard deviation) and by v1 (one seed), at each budget.}
 \label{fig:det}
@@ -560,8 +570,8 @@ that have been re-compressed, resized, or taken from other sources. JPEG
 re-compression is handled: at most 6.24\% at the matched threshold. Resizing
 is not: at the matched threshold a $32\to24\to32$ resize raises v2-LR's false
 alarms to 35.01\% (2.02\% at 0.5), and the resizing methods never used in any
-training give 30.12--41.46\% (Table~\ref{tab:m4fa} in
-Appendix~\ref{app:variants}), so resized CIFAKE images give 30--41\% in all.
+training give 30.12--41.46\%, so resized CIFAKE images give 30--41\% in
+all.
 Downscaled photographs from other sources --- GenImage, and Food-101, a source
 never used anywhere else in the project --- are flagged 99.74--100.00\% at the
 matched threshold and 94.79--98.67\% even at 0.5. The last column gives a
@@ -575,7 +585,7 @@ GenImage.
 other sources, with the median embedding shift under JPEG 75.}
 \label{tab:tablem2}
 \small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrccccc@{}}
 \toprule
@@ -598,7 +608,7 @@ GenImage, all                   & 7{,}000  & 60.03 & 60.03 & 94.79 & 99.74 & 0.0
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{fig8_false_alarms_processed.png}
+\includegraphics[width=0.62\textwidth]{fig8_false_alarms_processed.png}
 \caption[False alarms on processed clean images]{False alarms on clean,
 processed images at both thresholds, with the retrained variant v3. Rows marked
 * use processing never seen in training; rows marked \dag{} are outside the
@@ -623,9 +633,8 @@ v3, trained with JPEG-compressed and resampled clean images, lowers the resize
 false alarms to 22.91\% at the matched threshold but still flags 99.60\% of
 GenImage. v4, trained additionally with shrunk GenImage-train photographs,
 flags 39.04\% of GenImage at 0.5 and 96.26\% at the matched threshold, at the
-cost of detecting only 6.42\% of Square at $2/255$ at 0.5.
-Appendix~\ref{app:variants} gives both in full. v2-LR is kept as the main
-detector and v3 as an option in the prototype; v4 is recorded only.
+cost of detecting only 6.42\% of Square at $2/255$ at 0.5. v2-LR is kept as
+the main detector and v3 as an option in the prototype; v4 is recorded only.
 
 % ===========================================================================
 \section{Attacks Aimed at the Detector}
@@ -649,7 +658,7 @@ images the classifier got right before the attack: 968 for the first six rows,
 486 for BPDA.}
 \label{tab:tablen}
 \small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
@@ -702,6 +711,7 @@ intervals.
 images (78 correct before the attack).}
 \label{tab:tablen2}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -726,7 +736,7 @@ Brackets: 95\% Wilson intervals.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{fig9_adaptive_attacks.png}
+\includegraphics[width=0.8\textwidth]{fig9_adaptive_attacks.png}
 \caption[Adaptive attacks with confidence intervals]{Share of images that fool
 both the classifier and v2-LR at $\epsilon = 8/255$, with 95\% Wilson
 intervals; the counts are out of the images the classifier got right.}
@@ -748,6 +758,7 @@ and 70.00\%. It costs nothing on clean images (96.90\% to 97.00\%).
 images.}
 \label{tab:tablee2}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -798,7 +809,7 @@ $\epsilon$ & \textbf{JPEG, unaware} & \textbf{JPEG, BPDA} & \textbf{No JPEG, BPD
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\textwidth]{fig4_jpeg_defence.png}
+\includegraphics[width=0.62\textwidth]{fig4_jpeg_defence.png}
 \caption[The JPEG defence under both threat models]{Final classifier under PGD
 with no defence, with JPEG against an unaware attacker, and with JPEG against a
 BPDA attacker.}

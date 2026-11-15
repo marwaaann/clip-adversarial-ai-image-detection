@@ -3,104 +3,80 @@
 
 \section{Motivation}
 
-Text-to-image generators have moved, in a few years, from producing obviously
-synthetic pictures to producing images that most people cannot distinguish from
-photographs. Latent diffusion models \cite{rombach2022ldm} in particular made
-high-quality generation cheap enough to run on consumer hardware. The
-consequences are not confined to research: synthetic images are now used in
-fabricated news, in fraudulent listings, in manipulated evidence, and in
-impersonation. The ability to decide automatically whether an image was
-photographed or generated has therefore become a practical requirement rather
-than an academic curiosity, and a substantial literature on AI-generated image
-detection has grown around it \cite{wang2020cnnspot, ojha2023univfd}.
+Text-to-image generators now produce images that most people cannot tell apart
+from photographs, and latent diffusion models \cite{rombach2022ldm} made such
+generation cheap enough to run on consumer hardware. Synthetic images are used
+in fabricated news, fraudulent listings, manipulated evidence and
+impersonation, so deciding automatically whether an image was photographed or
+generated has become a practical requirement, and a large literature on
+AI-generated image detection has grown around it
+\cite{wang2020cnnspot, ojha2023univfd}.
 
-Most of that literature measures one thing: how accurately a detector separates
-real from generated images, and how well that accuracy survives a change of
-generator. That is the right first question, but it is not the only one. A
-detector is a classifier, and classifiers can be deliberately fooled by
-perturbations too small to see \cite{szegedy2014intriguing, goodfellow2015fgsm}.
-This matters more for detection than for ordinary image recognition, because
-the person uploading a generated image has a direct incentive to defeat the
-detector. A detector that is accurate on honest inputs but collapses on
-adversarial ones provides very little protection in practice.
+Most of that literature measures how accurately a detector separates real from
+generated images, and how well that accuracy survives a change of generator.
+But a detector is a classifier, and classifiers can be fooled by perturbations
+too small to see \cite{szegedy2014intriguing, goodfellow2015fgsm}. This matters
+more for detection than for ordinary recognition, because the person uploading
+a generated image has a direct incentive to defeat the detector.
 
-There is a natural hope that a large pretrained model might be sturdier than a
-small one trained on a narrow dataset. CLIP \cite{radford2021clip} was trained
-on hundreds of millions of image--text pairs, and Ojha \emph{et al.}
-\cite{ojha2023univfd} showed that a simple classifier on frozen CLIP features
-generalises across generative models far better than a network trained
-end-to-end on one generator's output. This project began by testing whether
-that representation also resists deliberate attack. It does not: every
-CLIP-based classifier we built, however accurate, fell to near-zero accuracy
-under the weakest attack budget tested. The project therefore turned to the
-question that matters once an attack cannot be withstood: can it at least be
+CLIP \cite{radford2021clip} was trained on hundreds of millions of image--text
+pairs, and Ojha \emph{et al.} \cite{ojha2023univfd} showed that a simple
+classifier on frozen CLIP features generalises across generators far better
+than a network trained end-to-end on one generator. This project began by
+testing whether that representation also resists deliberate attack. It does
+not: every CLIP-based classifier we built fell to near-zero accuracy under the
+weakest attack budget tested. The project therefore turned to the question that
+matters once an attack cannot be withstood: can it at least be
 \emph{recognised}?
 
 \section{How the Project Developed}
 
-The work proceeded in three stages, and the report keeps them distinct.
-
-\begin{enumerate}
-\item \textbf{Stage 1 --- the linear probe.} A frozen CLIP ViT-B/32 encoder with
-a logistic-regression probe was compared against the CNN from the preceding
-minor project, attacked with FGSM and PGD, given a four-feature attack detector
-(v1), and defended with JPEG re-compression. These results are reported in
-Section~\ref{sec:stage1} and labelled as superseded wherever they appear.
-\item \textbf{Stage 2 --- a better classifier.} Six alternatives to the linear
-probe were trained and compared. A small MLP head on the same frozen encoder
-raised clean accuracy from 94.95\% to 97.36\% and became the final classifier;
-none of the alternatives was more robust.
-\item \textbf{Stage 3 --- the attack detector on the final classifier.} The
-four-feature detector lost ground on the sharper classifier, and was replaced by
-an eleven-feature detector, v2-LR, which was then tested on unseen attacks, on
-processed clean images, over three data splits, and against attackers who know
-it is there.
-\end{enumerate}
+The work proceeded in three stages, kept distinct throughout the report.
+\textbf{Stage~1} compared a frozen CLIP ViT-B/32 encoder with a
+logistic-regression probe against the CNN of the preceding minor project,
+attacked both with FGSM and PGD, added a four-feature attack detector (v1) and
+a JPEG defence; these results are labelled as superseded wherever they appear.
+\textbf{Stage~2} trained six alternatives to the linear probe; a small MLP head
+on the same frozen encoder raised clean accuracy from 94.95\% to 97.36\% and
+became the final classifier. \textbf{Stage~3} replaced v1, which lost ground on
+the sharper classifier, with an eleven-feature detector, v2-LR, and tested it on
+unseen attacks, on processed clean images, over three data splits, and against
+attackers who know it is there.
 
 \section{Problem Statement}
 
-The problem addressed by this project has three parts.
-
 \begin{enumerate}
 \item \textbf{Attack detection usually assumes information it will not have.}
-Methods that identify adversarially perturbed inputs frequently compare the
-suspect image against a clean reference. In deployment the clean reference is
-precisely what is unavailable: if the undisturbed image were already in hand,
+Many methods compare the suspect image with a clean reference. In deployment
+that reference is exactly what is missing: if the clean image were in hand,
 there would be nothing left to decide.
-
 \item \textbf{Detection rates are reported without false-alarm rates, and
-without the attacker who matters.} A detection rate quoted alone cannot be
-falsified, because a detector that flags every input achieves a perfect
-detection rate by construction. And a detector tested only against attackers
-who ignore it says little about one who does not
+without the attacker who matters.} A detector that flags every input has a
+perfect detection rate by construction, and a detector tested only against
+attackers who ignore it says little about one who does not
 \cite{carlini2017detected, tramer2020adaptive}.
-
-\item \textbf{Robustness is unmeasured in a like-for-like setting.} CLIP-based
-detectors and conventional convolutional detectors are usually evaluated in
-separate papers, on different datasets, under different attacks, so whether
-detecting the attack is a necessity or merely a convenience has not been
-established.
+\item \textbf{Robustness is not measured like for like.} CLIP-based and
+convolutional detectors are usually evaluated in separate papers, on different
+data and attacks, so their relative robustness is unknown.
 \end{enumerate}
 
 \section{Objectives}
 
 \begin{enumerate}
-\item To design a detector that identifies adversarially perturbed inputs from
-a single image, without any reference image, and to report its false-alarm
-rate alongside its detection rate. This is the project's primary objective.
-\item To test that detector on attacks it never saw in training, including a
-black-box attack, over several data splits, and on clean images that have been
-processed or come from other sources, so that its scope is measured rather
-than assumed.
-\item To attack the detector directly, with attacks designed to evade it, and
-to report how often they succeed.
-\item To build the most accurate CLIP-based classifier the hardware allows, and
-to test whether higher accuracy brings any robustness, against the minor
-project's CNN on identical images.
-\item To evaluate JPEG re-compression as a defence, against an unaware and an
+\item To design a detector that recognises adversarially perturbed inputs from
+a single image, with no reference image, and to report its false-alarm rate
+with its detection rate (the primary objective).
+\item To test it on attacks never seen in training, including a black-box
+attack, over several data splits, and on processed clean images, so that its
+scope is measured rather than assumed.
+\item To attack the detector directly and report how often this succeeds.
+\item To build the most accurate CLIP-based classifier the hardware allows and
+test whether higher accuracy brings robustness, against the minor project's CNN
+on identical images.
+\item To evaluate JPEG re-compression as a defence against an unaware and an
 adaptive attacker.
-\item To deliver a working prototype and a reproducible codebase in which every
-reported number can be regenerated.
+\item To deliver a working prototype and a codebase in which every reported
+number can be regenerated.
 \end{enumerate}
 
 \section{Research Questions}
@@ -120,57 +96,37 @@ who knows they are in place?
 \begin{enumerate}
 \item \textbf{A reference-free attack detector, v2-LR (the main contribution).}
 Eleven features, all computed from the suspect image, measure how the
-classifier's output and CLIP embedding move under mild re-compression,
-blurring and resizing. Trained on clean and FGSM images only, at a threshold
-matched to a 1.59\% false-alarm rate it detects at least 99.28\% of successful
-attacks from five unseen methods (PGD, BIM, MI-FGSM, APGD-CE and the black-box
-Square attack), reproduced over three data splits. The earlier four-feature
-detector caught only 77.01\% of successful FGSM attacks at $8/255$ on the final
-classifier; a likely explanation is that the classifier's probabilities are
-saturated, and v2-LR reads the logit and the embedding instead.
-
+classifier's output and CLIP embedding move under mild re-compression, blurring
+and resizing. Trained on clean and FGSM images only, at a threshold matched to
+a 1.59\% false-alarm rate it detects at least 99.28\% of successful attacks from
+five unseen methods (PGD, BIM, MI-FGSM, APGD-CE and the black-box Square
+attack), over three data splits.
 \item \textbf{A measured scope limit.} The detector is valid only for native
-$32\times32$ images: at the matched threshold it flags 30--41\% of resized
-clean CIFAKE images (35.01\% for a $32\to24\to32$ resize, against 2.02\% at
-the 0.5 threshold) and up to 100\% of downscaled photographs. Two retrained
-variants did not remove this. The matched threshold trades these false alarms
-for resistance to adaptive attacks.
-
-\item \textbf{An adaptive-attack evaluation.} A 10-step attack that adds the
-detector's score to its objective never gets more than 0.21\% of images past
-both classifier and detector. A 100-step orthogonal attack
-\cite{bryniarski2021orthogonal} gets 5.13\% past at the matched threshold and
-29.49\% at 0.5 (95\% CIs 2.01--12.46\% and 20.52--40.38\%). Detection is
-therefore one layer of defence, not a guarantee.
-
-\item \textbf{A controlled accuracy--robustness comparison.} Eight classifiers
-are compared on identical images with bootstrap intervals and paired tests.
-Raising clean accuracy from 94.95\% to 97.36\% left every attacked CLIP variant
-at 3.10\% or below under PGD at $\epsilon = 2/255$, against 51.65\% for the CNN.
-
-\item \textbf{The JPEG defence on the final system.} Re-compression restores
-PGD accuracy to 90.90--96.85\% against an unaware attacker at no clean cost,
-but a BPDA attacker cuts it to 51.30\% at $8/255$.
-
-\item \textbf{A reproducible implementation and a prototype.} Every result file
-is regenerated by a documented sequence of scripts, and a Streamlit prototype
-runs the final classifier, the detector and six attacks on a single image.
+$32\times32$ images: at the matched threshold it flags 30--41\% of resized clean
+images and up to 100\% of downscaled photographs, and two retrained variants
+did not remove this.
+\item \textbf{An adaptive-attack evaluation.} A 10-step detector-aware attack
+gets at most 0.21\% of images past both classifier and detector; a 100-step
+orthogonal attack \cite{bryniarski2021orthogonal} gets 5.13\% past at the
+matched threshold and 29.49\% at 0.5.
+\item \textbf{A controlled accuracy--robustness comparison} of eight
+classifiers on identical images, with bootstrap intervals and paired tests:
+every attacked CLIP variant stays at 3.10\% or below under PGD at
+$\epsilon = 2/255$, against 51.65\% for the CNN.
+\item \textbf{The JPEG defence on the final system}, which restores
+90.90--96.85\% accuracy against an unaware attacker but falls to 51.30\% at
+$8/255$ against a BPDA attacker.
+\item \textbf{A reproducible implementation and a Streamlit prototype} that runs
+the final classifier, the detector and six attacks on a single image.
 \end{enumerate}
 
 \section{Organisation of the Report}
 
-Chapter~\ref{ch:literature} reviews the literature on AI-generated image
-detection, CLIP-based detectors, adversarial attacks, attack detection and its
-evasion. Chapter~\ref{ch:background} covers the background theory: networks,
-CLIP, the attack algorithms and the evaluation metrics.
-Chapter~\ref{ch:minor} describes the preceding minor project and its two
-limitations. Chapter~\ref{ch:methodology} sets out the datasets, the
-classifiers, the attacks, the detector, the adaptive attacks and the defence.
-Chapter~\ref{ch:implementation} describes the implementation and the prototype.
-Chapter~\ref{ch:results} reports all results, Stage~1 first and clearly
-labelled, then the final system. Chapter~\ref{ch:discussion} discusses likely
-explanations. Chapter~\ref{ch:conclusion} states the limitations, answers the
-research questions and sets out future work. Appendix~\ref{app:repro} lists the
-commands that reproduce every result, Appendix~\ref{app:variants} gives the
-details of the classifier and detector variants, and Appendix~\ref{app:code}
-gives the key code listings.
+Chapter~\ref{ch:literature} reviews related work and Chapter~\ref{ch:background}
+the concepts the project uses. Chapter~\ref{ch:minor} recaps the minor project
+and its two limitations. Chapter~\ref{ch:methodology} describes the datasets,
+classifiers, attacks, detector and defence, and Chapter~\ref{ch:implementation}
+the code and the prototype. Chapter~\ref{ch:results} reports every result,
+Stage~1 first. Chapter~\ref{ch:discussion} offers likely explanations, and
+Chapter~\ref{ch:conclusion} states the limitations, the conclusion and future
+work.

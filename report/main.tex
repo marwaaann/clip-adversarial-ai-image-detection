@@ -4,6 +4,7 @@
 % Using a CLIP-Based Model
 %
 % Build: pdflatex main -> bibtex main -> pdflatex main -> pdflatex main
+% Target length: 45-50 pages including front matter and references.
 %
 % RULE FOR EVERY NUMBER: it must come from results/ALL_RESULTS.md or the CSV
 % files in results/. Do not round differently, and do not invent.
@@ -15,68 +16,60 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[margin=1in,left=1.4in]{geometry}   % extra left margin for binding
+\usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{setspace}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{adjustbox}
 \usepackage{amsmath,amssymb}
-\usepackage{longtable}
 \usepackage{array}
 \usepackage{caption}
+\usepackage{subcaption}
+\usepackage[section]{placeins}   % \FloatBarrier before every section
+\usepackage{titlesec}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning}
 \usepackage{cite}
 \usepackage{url}
 \usepackage{fancyhdr}
-\usepackage{listings}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
-\onehalfspacing
+\setstretch{1.25}
 % Let lines stretch a little rather than run into the margin, and let long
 % file names such as phase4\_c2\_deployment\_check.py break after an underscore.
 \setlength{\emergencystretch}{3em}
 \renewcommand{\_}{\textunderscore\allowbreak}
 \graphicspath{{figures/}}
-\captionsetup{font=small,labelfont=bf}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\captionsetup[sub]{font=small}
+\setcounter{tocdepth}{1}           % chapters and sections only
+\renewcommand{\bibname}{References}
 
-% Code-listing styles, used in Appendix B
-\definecolor{lstkw}{rgb}{0.00,0.30,0.60}
-\definecolor{lstcm}{rgb}{0.40,0.45,0.40}
-\definecolor{lststr}{rgb}{0.55,0.15,0.15}
-\lstdefinestyle{py}{%
-  language=Python,
-  basicstyle=\ttfamily\scriptsize,
-  keywordstyle=\color{lstkw}\bfseries,
-  commentstyle=\color{lstcm}\itshape,
-  stringstyle=\color{lststr},
-  numbers=left,
-  numberstyle=\ttfamily\tiny\color{gray},
-  numbersep=7pt,
-  showstringspaces=false,
-  breaklines=true,
-  frame=single,
-  rulecolor=\color{gray},
-  framesep=4pt,
-  columns=fullflexible,
-  keepspaces=true,
-  aboveskip=8pt, belowskip=8pt,
-}
-\lstdefinestyle{sh}{%
-  basicstyle=\ttfamily\scriptsize,
-  showstringspaces=false,
-  breaklines=true,
-  frame=single,
-  rulecolor=\color{gray},
-  framesep=4pt,
-  columns=fullflexible,
-  keepspaces=true,
-  aboveskip=8pt, belowskip=8pt,
-}
-\renewcommand{\lstlistingname}{Listing}
+% Floats: allow more of the page to be used by figures and tables, so that
+% they stay near their text instead of collecting on float pages.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 
-\setlength{\headheight}{14.5pt}
+% Compact chapter and section headings; chapters still start a new page.
+\titleformat{\chapter}[display]{\normalfont\bfseries}
+  {\large\chaptertitlename\ \thechapter}{2pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt plus 3pt minus 2pt}{4pt plus 2pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 2pt}{3pt plus 1pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 2pt}{0.6em}
+
+\setlength{\headheight}{15pt}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\nouppercase{\leftmark}}
@@ -192,8 +185,8 @@ degree or diploma at this or any other institution;
 cited in the references;
 \item all experimental results reported here were produced by the code we
 wrote, and every numerical value in this report is reproducible from the
-scripts and saved result files described in Chapter~\ref{ch:implementation}
-and Appendix~\ref{app:repro};
+scripts and saved result files described in
+Chapter~\ref{ch:implementation};
 \item where a result did not support our initial hypothesis, we have reported
 it as measured rather than adjusting it.
 \end{itemize}
@@ -299,15 +292,19 @@ adaptive attacks, AI-generated image detection, vision-language models, CLIP.
 \tableofcontents
 \listoffigures
 \addcontentsline{toc}{chapter}{List of Figures}
+\begingroup
+\let\clearpage\relax   % List of Tables continues on the same page
+\vspace{1.5cm}
 \listoftables
 \addcontentsline{toc}{chapter}{List of Tables}
+\endgroup
 
 \chapter*{List of Abbreviations}
 \addcontentsline{toc}{chapter}{List of Abbreviations}
 \thispagestyle{plain}
 
-\begin{table}[h]
-\centering
+\begin{center}
+\setstretch{1.0}
 \begin{tabular}{@{}ll@{}}
 \toprule
 \textbf{Abbreviation} & \textbf{Expansion} \\
@@ -342,7 +339,7 @@ VRAM     & Video Random Access Memory \\
 VQDM     & Vector Quantised Diffusion Model \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{center}
 
 \clearpage
 \pagenumbering{arabic}
@@ -361,11 +358,14 @@ VQDM     & Vector Quantised Diffusion Model \\
 \include{chapters/ch9_conclusion}
 
 % ===========================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\begingroup
+\small
+\setstretch{1.0}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
-\addcontentsline{toc}{chapter}{References}
-
-\appendix
-\include{chapters/appendix}
+\endgroup
 
 \end{document}

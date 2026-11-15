@@ -1,178 +1,86 @@
 \chapter{Discussion}
 \label{ch:discussion}
 
-Chapter~\ref{ch:results} reported what was measured. This chapter asks what
-those measurements plausibly mean. Every account below is offered as a
-\emph{likely explanation} consistent with the data; none of them is something
-the experiments proved, and where an experiment that would settle the question
-was not run, that is stated.
+Every account below is a \emph{likely explanation} of the results in
+Chapter~\ref{ch:results}, not something the experiments proved.
 
 \section{Accuracy Without Robustness}
 
-The project's first hypothesis was that a frozen vision--language
-representation would resist attack better than a small network trained from
-scratch. It did not. The Stage~1 probe led the CNN by 0.42 points on clean
-images and trailed it by 48.80 points under PGD at $\epsilon = 2/255$. Stage~2
-then raised clean accuracy to 97.36\% with an MLP head and to 97.80\% with a
-partly fine-tuned encoder, and neither moved PGD accuracy at $2/255$ off 0.10\%
-or below. Every attacked CLIP-based classifier sat at 3.10\% or below; the only
-model with any accuracy left at the smallest budget was the CNN.
-
-Because the weakness survived a non-linear head, a finer-tuned encoder and an
-ensemble, it is likely to lie in the shared representation rather than in any
-head on top of it. A likely explanation is how close the two classes sit in
+The first hypothesis, that a frozen vision--language representation would
+resist attack better than a small network trained from scratch, failed
+(Tables~\ref{tab:tableb} and~\ref{tab:tableh}). Clean accuracy rose through
+Stage~2, but no CLIP-based classifier, linear, non-linear, fine-tuned or
+ensembled, kept meaningful accuracy under PGD at the smallest budget; only the
+CNN did. Because the weakness survived every head, it is likely to lie in the
+shared representation. One likely explanation is how close the classes sit in
 CLIP's embedding space: the mean FAKE and mean REAL embeddings have a cosine
-similarity of \textbf{0.9910}, so the classes occupy almost the same direction
-and the decision boundary, linear or not, runs close to the data. A second
-likely contributor is resolution: a $32\times32$ image upsampled for a
-patch-32 encoder becomes a $7\times7$ grid of patches, each covering about five
-original pixels. The ViT-B/16 variants were built to test this but were not
-attacked, so the two factors remain unseparated here.
-
-The direction agrees with De Rosa \emph{et al.} \cite{derosa2024adversarial},
-who report CLIP-based detectors to be highly vulnerable, and with Saberi
-\emph{et al.} \cite{saberi2024robustness}, who argue that attainable robustness
-is bounded by how far apart the real and generated distributions lie; the
-class-margin figure is that quantity measured inside one representation.
+similarity of \textbf{0.9910}, so the decision boundary, linear or not, runs
+close to the data. A second likely contributor is resolution: a $32\times32$
+image upsampled for a patch-32 encoder becomes a $7\times7$ grid of patches.
+The ViT-B/16 variants were not attacked, so the two factors remain unseparated.
+The direction agrees with De Rosa \emph{et al.} \cite{derosa2024adversarial}
+and Saberi \emph{et al.} \cite{saberi2024robustness}.
 
 \section{Why the Detector Generalises}
 
-v2-LR was trained on FGSM alone and caught at least 99.28\% of successful
-attacks from five other methods at the matched threshold. A likely explanation
-is that all of them, including the gradient-free Square attack, produce
-perturbations tuned to one exact input, and a mild re-compression disturbs
-such a perturbation far more than it disturbs the image. The size of the
-effect is visible in Table~\ref{tab:saturation}: the median shift in the logit
-margin under JPEG 75 is 0.0581 for clean images and 75.72 for PGD at $2/255$.
-
-The same table explains, as a likely account, why v1 lost ground on the final
-classifier. v1 measured that shift on the \emph{probability}, and the MLP head
-is so confident that 84.7\% of clean images sit above 0.9999. A probability
-pinned near 0 or 1 cannot move far, however far the logit underneath it moves,
-so v1's main feature was compressed exactly where it was needed. This was
-recorded as a prediction before v2 was built, and v2's two strongest features
---- the embedding shift and the logit-margin shift --- are the ones that avoid
-saturation.
-
-Square is the exception at the 0.5 threshold (74.28\% at $2/255$). A likely
-explanation is that its sparse, patch-shaped changes are less fragile under a
-smooth transformation than the dense noise of the gradient attacks, so its
-scores sit nearer the clean ones; the matched threshold, being lower, still
-catches them.
+v2-LR was trained on FGSM alone and still caught the five unseen attacks
+(Tables~\ref{tab:tablem} and~\ref{tab:tableo}). A likely explanation is that all
+of them, including the gradient-free Square attack, produce perturbations tuned
+to one exact input, and a mild re-compression disturbs such a perturbation far
+more than the image; Table~\ref{tab:saturation} shows the size of that gap on
+the logit margin. The same table suggests why v1 lost ground on the final
+classifier: v1 read the shift on the \emph{probability}, and a probability
+pinned near 0 or 1 cannot move far however far the logit moves. v2's two
+strongest features (Table~\ref{tab:importance}) are the ones that avoid
+saturation. Square is the
+exception at 0.5, plausibly because its sparse patches are less fragile under
+smooth transformations than dense gradient noise.
 
 \section{Why the Detector Fails on Resized Images}
 
-The detector's features measure how much fine detail a mild transformation
-removes, and an attack is not the only thing that leaves such detail.
-Resampling does too. The median embedding shift under JPEG 75 is
-$1.7\times10^{-5}$ on pristine CIFAKE images, 0.014013 after a
-$32\to24\to32$ resize and 0.088054 on GenImage, whose images are photographs
-shrunk to $32\times32$. A likely explanation for the false alarms is therefore
-that the features read an image's resampling history as well as attack noise,
-and cannot tell the two apart.
-
-Two attempts to teach the detector the difference did not succeed. v3, trained
-with compressed and resampled CIFAKE images, lowered the resize false alarms
-but still flagged 99.60\% of GenImage at the matched threshold. A likely reason
-is that CIFAKE is natively $32\times32$, so no augmentation of it contains the
-fine detail that shrinking a large photograph destroys. v4 added shrunk
-GenImage-train photographs and did lower GenImage false alarms at 0.5, to
-39.04\%, but at the same threshold its detection of Square at $2/255$ fell to
-6.42\%: a likely explanation is that it learned to accept the very signal it
-needs. The scope limit is therefore reported as a
-property of this feature design rather than something one more training set
-would fix.
+The features measure how much fine detail a mild transformation removes, and
+resampling also leaves such traces: the median embedding shift in
+Table~\ref{tab:tablem2} rises by orders of magnitude from pristine to resized
+CIFAKE to shrunk GenImage photographs. A likely explanation for the false alarms
+is that the features read an image's resampling history as well as attack noise,
+and cannot tell the two apart. v3 still flagged almost all of GenImage, plausibly because natively
+$32\times32$ CIFAKE images contain no detail for shrinking to destroy; v4
+accepted more photographs but largely stopped detecting Square at $2/255$
+(Section~\ref{sec:tradeoff}). The scope limit is therefore a property of this
+feature design.
 
 \section{What the Adaptive Results Mean}
 
-The 10-step results alone would have suggested that the detector cannot be
-evaded, which is the error Carlini and Wagner warned against
+The 10-step results alone (Table~\ref{tab:tablen}) would have suggested that
+the detector cannot be evaded, the error Carlini and Wagner warned against
 \cite{carlini2017detected}. With 10 steps the attacker could evade the detector
-or the classifier, but rarely both: raising the detector weight from 0.01 to 1
-lowered detection at $2/255$ (50.8\% to 41.0\% at the matched threshold) but
-left the classifier right more often (55.80\% to 79.60\% at $8/255$). A likely explanation is the conflict Bryniarski \emph{et
-al.} \cite{bryniarski2021orthogonal} describe: the gradients of the two
-objectives point in different directions, and a weighted sum mostly cancels
-them. Projecting one orthogonal to the other, over 100 steps, removed that
-conflict, and 29.49\% of images then fooled both at the 0.5 threshold.
-
-The matched threshold held that to 5.13\%, which is the other side of the
-trade-off in Section~\ref{sec:tradeoff}: the lower threshold flags more
-processed clean images, and it also flags more of what an adaptive attacker
-leaves behind. Neither threshold is free. The orthogonal result rests on 78
-images, so its interval is wide (2.01--12.46\% at the matched threshold), and
-a stronger or longer attack may do better. Detection is therefore best seen as
-one layer of defence, not a guarantee.
-
-The gradient-free re-save is worth separate mention. Re-saving a PGD image as
-JPEG removes what the detector looks for (it flags only 1.5\% of those images
-at $8/255$), but it also removes most of the attack: the classifier recovers
-to 91.90\%. The 5.17\% that get past both are the images where the re-save
-removed one but not the other.
+or the classifier, but rarely both: raising the detector weight lowered
+detection but left the classifier right more often. A likely explanation is the
+conflict Bryniarski \emph{et al.} \cite{bryniarski2021orthogonal} describe: the
+two gradients point in different directions and a weighted sum mostly cancels
+them. Projecting one orthogonally to the other over 100 steps removed that
+conflict (Table~\ref{tab:tablen2}). The matched threshold limited the damage,
+which is the other side of the trade-off in Section~\ref{sec:tradeoff}: the
+lower threshold flags more processed clean images and also more of what an
+adaptive attacker leaves behind. The orthogonal result rests on 78 images, so
+its interval is wide. Re-saving a PGD image as JPEG removes what the detector
+looks for, but also most of the attack, so few images get past both.
 
 \section{The Defence and the Detector}
 
-In Stage~1 the detector and the JPEG defence rested on the same property ---
-fragility under compression --- and an attack on the defence also weakened the
-detector, from 96.7\% to 69.4\% at $8/255$. On the final system the BPDA attack
-through JPEG still breaks the defence at $8/255$ (51.30\%), but v2-LR flags
-99.9--100.0\% of its images. A likely explanation is that v2-LR's embedding and
-logit features and its blur and resize features are not all defeated by making
-a perturbation survive JPEG; this was one of the reasons for adding them. The
-two are still not fully independent, and an attacker who targeted the defence
-and the detector together, which was not run, would plausibly do better than
-either attack alone.
+In Stage~1 the detector and the JPEG defence rested on the same property,
+fragility under compression, and the BPDA attack on the defence also weakened
+v1 (Table~\ref{tab:tableef}). On the final system the same attack still breaks
+the defence at $8/255$, but v2-LR flags almost all of its images
+(Table~\ref{tab:tablef2}). A likely explanation is that v2-LR's other features
+are not defeated by making a perturbation survive JPEG. A joint attack on both,
+not run here, would plausibly do better.
 
-\section{Stage 1 Observations That Still Hold}
+\section{Other Observations}
 
-Three Stage~1 observations remain part of the record. On the probe, FGSM
-accuracy did not fall as the budget grew (23.05\%, 22.35\%, 31.25\%), and the
-final classifier shows the same pattern (34.75\%, 34.80\%, 42.05\%); a likely
-explanation is that a single large step overshoots on a loss surface that is
-not locally linear. The high-frequency ratio carried almost no weight in v1
-($-0.199$) or v2-LR ($-0.012$); a likely explanation is that a $32\times32$
-image is already dominated by high-frequency content, so an 8-grey-level
-perturbation is small against it. And on GenImage the probe's apparent
-per-generator advantage was largely a threshold effect --- it predicted FAKE
-for 77.97\% of inputs --- with the threshold-free AUROCs level and both near
-chance.
-
-\section{Revisiting the Research Questions}
-
-Table~\ref{tab:rq-answers} collects the answers.
-
-\begin{table}[htbp]
-\centering
-\caption{The three research questions and what was measured.}
-\label{tab:rq-answers}
-\small
-\begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}p{0.8cm}p{4.6cm}p{7.6cm}@{}}
-\toprule
- & \textbf{Question} & \textbf{Answer from the measurements} \\
-\midrule
-RQ1 & Does a more accurate CLIP classifier resist attack better than a CNN? &
-\textbf{No.} Clean accuracy rose from 94.95\% to 97.36\% (97.80\% fine-tuned);
-every attacked CLIP variant stayed at 3.10\% or below under PGD at $2/255$,
-against 51.65\% for the CNN. \\[4pt]
-RQ2 & Can an attack be recognised from the image alone, on unseen attacks, and
-when does this hold? &
-\textbf{Yes, within a measured scope.} v2-LR catches at least 99.28\% of
-successful attacks from five unseen methods at a 1.59\% false-alarm rate, over
-three splits --- for native $32\times32$ images only. Resized clean images give
-30--41\% false alarms at the matched threshold; downscaled photographs up to
-100\%. \\[4pt]
-RQ3 & How do the detector and the JPEG defence hold up against an attacker who
-knows about them? &
-\textbf{Partly.} A 10-step detector-aware attack gets at most 0.21\% past both;
-a 100-step orthogonal attack gets 5.13\% (matched) and 29.49\% (0.5). JPEG
-holds at $2/255$ (96.10\%) and falls to 51.30\% at $8/255$. \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-A single theme connects the three. The representation did not resist attack,
-but the attack left traces that a detector reading only the suspect image could
-find --- within a scope that was measured, and against attackers who are not
-unlimited.
+FGSM accuracy did not fall as the budget grew (Tables~\ref{tab:tableb}
+and~\ref{tab:tableh}), plausibly because one large step overshoots on a loss
+surface that is not locally linear. The high-frequency ratio carried almost no
+weight, plausibly because a $32\times32$ image is already dominated by
+high-frequency content. On GenImage the probe's per-generator advantage was
+largely a threshold effect (Table~\ref{tab:tabled}).

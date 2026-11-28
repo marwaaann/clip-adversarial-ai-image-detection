@@ -111,13 +111,16 @@ def headline_numbers():
 
 # ---- design tokens, mirrored in the CSS below ----
 TEXT, MUTED = "#0F172A", "#64748B"
-PRIMARY, PRIMARY_TINT = "#2563EB", "#DBEAFE"
-SUCCESS, SUCCESS_TINT = "#16A34A", "#DCFCE7"
+PRIMARY, PRIMARY_TINT = "#1D4ED8", "#DBEAFE"
+SUCCESS, SUCCESS_TINT = "#15803D", "#DCFCE7"
 DANGER, DANGER_TINT = "#DC2626", "#FEE2E2"
 WARNING, WARNING_TINT = "#D97706", "#FEF3C7"
-SURFACE, BORDER = "#F8FAFC", "#E2E8F0"
+SURFACE, BORDER = "#EEF2FA", "#E2E8F0"
+PAGE_BG = "#F4F6FB"
 
-st.set_page_config(page_title="Adversarial Attack Detector for AI Images",
+TITLE = "Adversarial Attack Detection Using CLIP-Based Model"
+
+st.set_page_config(page_title=TITLE,
                    page_icon=":material/verified_user:", layout="wide")
 
 
@@ -217,25 +220,74 @@ header[data-testid="stHeader"] {{ height: 0 !important; min-height: 0 !important
   padding-bottom: 48px !important;
 }}
 
-/* ---------- typography ---------- */
-.pill {{
-  display:inline-flex; align-items:center; gap:6px;
-  padding:5px 12px; border-radius:999px;
-  background:var(--surface); border:1px solid var(--border);
-  font-size:12.5px; font-weight:500; color:var(--muted);
+/* ---------- page background (cards sit on a soft blue-grey) ---------- */
+.stApp {{ background:{PAGE_BG} !important; }}
+
+/* ---------- top bar ---------- */
+.topbar {{
+  display:flex; align-items:center; gap:16px;
+  background:#fff; border:1px solid var(--border); border-radius:16px;
+  padding:18px 22px; box-shadow:0 2px 10px rgba(15,23,42,.05);
 }}
-.h1 {{ font-size:30px; font-weight:700; letter-spacing:-.02em; margin:16px 0 6px; }}
-.sub {{ font-size:15px; color:var(--muted); margin:0; line-height:1.55; }}
+.logo {{
+  width:48px; height:48px; border-radius:14px; flex:0 0 48px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--primary);
+}}
+
+/* ---------- typography ---------- */
+.h1 {{ font-size:26px; font-weight:700; letter-spacing:-.02em; margin:0 0 4px; line-height:1.25; }}
+.sub {{ font-size:14.5px; color:var(--muted); margin:0; line-height:1.55; }}
 .note {{ font-size:13px; color:var(--muted); margin:8px 0 0; }}
-.sect {{ font-size:18px; font-weight:600; margin:0 0 12px; }}
-.cap {{ font-size:13px; color:var(--muted); margin:8px 0 0; }}
+.sect {{
+  display:flex; align-items:center; gap:8px;
+  font-size:19px; font-weight:700; letter-spacing:-.01em; margin:4px 0 14px;
+}}
+.sect::before {{
+  content:""; width:4px; height:20px; border-radius:4px; background:var(--primary);
+}}
+.cap {{ font-size:13px; color:var(--muted); margin:8px 0 0; line-height:1.55; }}
+
+/* small upper-case label, as in the mock-up */
+.tag {{
+  display:inline-block; padding:3px 8px; border-radius:6px;
+  background:{PRIMARY_TINT}; color:var(--primary);
+  font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+}}
+.tag.grey {{ background:#E2E8F0; color:#334155; }}
 
 /* ---------- cards ---------- */
 .card {{
-  background:#fff; border:1px solid var(--border); border-radius:var(--radius);
-  padding:20px; box-shadow:var(--shadow);
+  background:#fff; border:1px solid var(--border); border-radius:16px;
+  padding:20px 22px; box-shadow:0 2px 10px rgba(15,23,42,.05);
 }}
-.card + .card {{ margin-top:12px; }}
+.card + .card {{ margin-top:14px; }}
+.card-top {{ display:flex; align-items:center; justify-content:space-between; gap:8px; }}
+.card-title {{ font-size:19px; font-weight:700; letter-spacing:-.01em; margin:12px 0 2px; }}
+.barlabel {{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:13.5px; color:#334155; margin-top:14px;
+}}
+.barlabel b {{ font-size:20px; color:var(--text); font-variant-numeric:tabular-nums; }}
+.barwrap {{ position:relative; margin-top:8px; }}
+.marker {{
+  position:absolute; top:-4px; width:3px; height:18px; border-radius:2px;
+  background:var(--text); transform:translateX(-50%);
+}}
+.barfoot {{
+  display:flex; justify-content:space-between; font-size:12px; color:var(--muted);
+  margin-top:6px;
+}}
+
+/* Streamlit bordered containers become white cards */
+div[class*="st-key-card_"] {{
+  background:#fff !important; border:1px solid var(--border) !important;
+  border-radius:16px !important; box-shadow:0 2px 10px rgba(15,23,42,.05);
+  padding:18px 20px !important;
+}}
+.footer {{
+  text-align:center; font-size:12.5px; color:var(--muted); margin-top:28px;
+}}
 
 /* icon badge, same size everywhere */
 .badge {{
@@ -248,7 +300,7 @@ header[data-testid="stHeader"] {{ height: 0 !important; min-height: 0 !important
 .vname {{ font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:.01em; }}
 .vverdict {{ font-size:22px; font-weight:700; letter-spacing:-.01em; line-height:1.25; }}
 .barrow {{ display:flex; align-items:center; gap:10px; margin-top:14px; }}
-.bar {{ flex:1; height:6px; border-radius:999px; background:#EEF2F7; overflow:hidden; }}
+.bar {{ flex:1; height:10px; border-radius:999px; background:#E5EAF3; overflow:hidden; }}
 .bar-fill {{ height:100%; border-radius:999px; }}
 .pct {{
   font-size:13px; color:var(--muted); min-width:54px; text-align:right;
@@ -265,40 +317,67 @@ header[data-testid="stHeader"] {{ height: 0 !important; min-height: 0 !important
 
 /* 3-step row in the attack demo */
 .step {{
-  background:#fff; border:1px solid var(--border); border-radius:var(--radius);
-  padding:16px; box-shadow:var(--shadow); height:100%;
+  background:#fff; border:1px solid var(--border); border-radius:16px;
+  padding:18px; box-shadow:0 2px 10px rgba(15,23,42,.05); height:100%;
+  border-left:4px solid var(--primary);
 }}
-.step-head {{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }}
-.step-title {{ font-size:13px; font-weight:600; color:var(--muted); }}
+.step-head {{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }}
+.step-title {{ font-size:15px; font-weight:700; color:var(--text); }}
 
 /* stat cards in Results */
 .stat {{
-  background:#fff; border:1px solid var(--border); border-radius:var(--radius);
-  padding:16px 18px; box-shadow:var(--shadow);
+  background:#fff; border:1px solid var(--border); border-radius:16px;
+  padding:16px 18px; box-shadow:0 2px 10px rgba(15,23,42,.05); height:100%;
 }}
-.stat-label {{ font-size:12.5px; color:var(--muted); font-weight:500; margin-top:10px; }}
-.stat-value {{ font-size:24px; font-weight:700; letter-spacing:-.02em; margin-top:2px; }}
+.stat-head {{ display:flex; align-items:center; gap:10px; }}
+.stat-label {{
+  font-size:11.5px; color:#334155; font-weight:700; letter-spacing:.05em;
+  text-transform:uppercase; line-height:1.35;
+}}
+.stat-value {{ font-size:30px; font-weight:800; letter-spacing:-.02em; margin-top:12px; }}
 
 /* ---------- Streamlit widgets ---------- */
-[data-testid="stImage"] img {{ border-radius:var(--radius); border:1px solid var(--border); }}
-[data-testid="stDataFrame"] {{ border-radius:var(--radius); overflow:hidden; }}
-.stTabs [data-baseweb="tab-list"] {{ gap:4px; }}
-.stTabs [data-baseweb="tab"] {{ padding:10px 14px; font-size:14.5px; }}
-[data-testid="stExpander"] details {{
-  border:1px solid var(--border) !important; border-radius:var(--radius) !important;
-  background:#fff;
+[data-testid="stImage"] img {{ border-radius:12px; border:1px solid var(--border); }}
+[data-testid="stDataFrame"] {{ border-radius:12px; overflow:hidden; }}
+
+/* tabs as a white pill bar, active tab filled blue */
+.stTabs [data-baseweb="tab-list"] {{
+  gap:6px; background:#fff; border:1px solid var(--border); border-radius:14px;
+  padding:6px; box-shadow:0 2px 10px rgba(15,23,42,.05);
 }}
-.stButton button {{ border-radius:10px; font-weight:600; }}
+.stTabs [data-baseweb="tab"] {{
+  flex:1; justify-content:center; padding:10px 14px; border-radius:10px;
+  font-size:15px; font-weight:600; color:#334155;
+}}
+.stTabs [data-baseweb="tab"][aria-selected="true"] {{ background:var(--primary); color:#fff; }}
+.stTabs [data-baseweb="tab"][aria-selected="true"] * {{ color:#fff !important; }}
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{
+  display:none !important;
+}}
+.stTabs [data-baseweb="tab-panel"] {{ padding-top:22px; }}
+
+[data-testid="stExpander"] details {{
+  border:1px solid var(--border) !important; border-radius:14px !important;
+  background:#fff; box-shadow:0 2px 10px rgba(15,23,42,.04);
+}}
+[data-testid="stExpander"] summary {{ font-weight:600; }}
+.stButton button {{ border-radius:12px; font-weight:600; }}
+.stButton button[kind="primary"] {{
+  width:100%; padding:12px 18px; font-size:16px; background:var(--primary);
+  border-color:var(--primary);
+}}
+/* segmented controls: soft grey track, white selected segment */
+[data-testid="stButtonGroup"] button {{ border-radius:10px !important; font-weight:600; }}
 
 /* centred before/after pair in the attack demo */
 .centred {{ text-align:center; }}
 /* Streamlit wraps a fixed-width image in several wrappers that are all as narrow as the
    image, so it sits left in a wider column. Stretch the whole chain to the column width
    and let flex centre the picture. */
-.st-key-attack_images [data-testid="stFullScreenFrame"],
-.st-key-attack_images [data-testid="stFullScreenFrame"] > div,
-.st-key-attack_images [data-testid="stImage"],
-.st-key-attack_images [data-testid="stImageContainer"] {{
+.st-key-card_attack_images [data-testid="stFullScreenFrame"],
+.st-key-card_attack_images [data-testid="stFullScreenFrame"] > div,
+.st-key-card_attack_images [data-testid="stImage"],
+.st-key-card_attack_images [data-testid="stImageContainer"] {{
   width:100% !important;
   display:flex !important;
   flex-direction:column !important;   /* Streamlit stacks these vertically ... */
@@ -308,11 +387,24 @@ header[data-testid="stHeader"] {{ height: 0 !important; min-height: 0 !important
 
 /* scope note under the header: informative, not alarming */
 .scope {{
-  display:flex; gap:12px; align-items:flex-start;
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-  padding:14px 18px;
+  display:flex; gap:14px; align-items:flex-start;
+  background:var(--surface); border:1px solid #D6DEEF; border-radius:16px;
+  padding:16px 20px;
 }}
-.scope-title {{ font-size:14px; font-weight:600; margin:6px 0 4px; }}
+.scope-title {{
+  font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--primary); margin:8px 0 6px;
+}}
+/* amber caveat box (shrunk-image warning) */
+.caveat {{
+  display:flex; gap:12px; align-items:flex-start; margin-top:14px;
+  background:#FFF7ED; border:1px solid #FED7AA; border-radius:14px; padding:14px 16px;
+  font-size:13.5px; color:#334155; line-height:1.55;
+}}
+.caveat-title {{
+  font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--danger); margin-bottom:2px;
+}}
 .scope ul {{ margin:0; padding-left:18px; font-size:13.5px; color:var(--muted); line-height:1.6; }}
 .scope b {{ color:var(--text); font-weight:600; }}
 
@@ -336,22 +428,29 @@ def chip_html(text, accent, tint, icon_name):
             f'{icon_svg(icon_name, accent, 14)}{text}</span>')
 
 
-def verdict_card_html(name, verdict, accent, tint, icon_name, pct):
-    """Model name (muted) + big verdict word + thin bar with the % on the right."""
+def verdict_card_html(name, verdict, accent, tint, icon_name, pct, tag="", tag_grey=False,
+                      bar_label="Confidence", marker=None, foot=""):
+    """Tag + verdict chip on top, model name, then a labelled bar.
+
+    marker: optional position (0-100) of a threshold line drawn on the bar.
+    """
+    marker_html = (f'<div class="marker" style="left:{marker:.1f}%"></div>'
+                   if marker is not None else "")
+    foot_html = f'<div class="barfoot">{foot}</div>' if foot else ""
     return (
         f'<div class="card">'
-        f'  <div class="vrow">'
-        f'    <span class="badge" style="background:{tint}">{icon_svg(icon_name, accent)}</span>'
-        f'    <div>'
-        f'      <div class="vname">{name}</div>'
-        f'      <div class="vverdict" style="color:{accent}">{verdict}</div>'
-        f'    </div>'
+        f'  <div class="card-top">'
+        f'    <span class="tag{" grey" if tag_grey else ""}">{tag}</span>'
+        f'    {chip_html(verdict, accent, tint, icon_name)}'
         f'  </div>'
-        f'  <div class="barrow">'
+        f'  <div class="card-title">{name}</div>'
+        f'  <div class="barlabel"><span>{bar_label}</span><b>{pct:.1f}%</b></div>'
+        f'  <div class="barwrap">'
         f'    <div class="bar"><div class="bar-fill" '
         f'         style="width:{pct:.1f}%;background:{accent}"></div></div>'
-        f'    <span class="pct">{pct:.1f}%</span>'
+        f'    {marker_html}'
         f'  </div>'
+        f'  {foot_html}'
         f'</div>'
     )
 
@@ -359,7 +458,7 @@ def verdict_card_html(name, verdict, accent, tint, icon_name, pct):
 def step_html(title, icon_name, accent, tint, chip_text, chip_accent, chip_tint, chip_icon):
     """One of the three steps in the attack demo: icon, title, pass/fail chip."""
     return (
-        f'<div class="step">'
+        f'<div class="step" style="border-left-color:{chip_accent}">'
         f'  <div class="step-head">'
         f'    <span class="badge" style="background:{tint}">{icon_svg(icon_name, accent)}</span>'
         f'    <span class="step-title">{title}</span>'
@@ -373,9 +472,12 @@ def stat_html(label, value, icon_name, accent, tint, value_color=None):
     """value_color defaults to the icon's accent; pass TEXT for a neutral figure."""
     return (
         f'<div class="stat">'
-        f'  <span class="badge" style="background:{tint}">{icon_svg(icon_name, accent)}</span>'
-        f'  <div class="stat-label">{label}</div>'
-        f'  <div class="stat-value" style="color:{value_color or accent}">{value}</div>'
+        f'  <div class="stat-head">'
+        f'    <span class="badge" style="background:{tint}">{icon_svg(icon_name, accent)}</span>'
+        f'    <div class="stat-label">{label}</div>'
+        f'  </div>'
+        f'  <div class="stat-value" style="color:{value_color or accent};'
+        f'{"font-size:21px;white-space:nowrap" if "/" in value else ""}">{value}</div>'
         f'</div>'
     )
 
@@ -442,28 +544,36 @@ def check_for_attack(detectors, name, thr, classifier, x):
     return float(d["pipe"].predict_proba(feats[:, d["cols"]])[0, 1])
 
 
-def real_fake_card(name, label, prob):
+def real_fake_card(name, label, prob, tag="", tag_grey=False):
     """REAL -> green shield, FAKE -> red bot."""
     if label == "REAL":
-        return verdict_card_html(name, "REAL", SUCCESS, SUCCESS_TINT, "shield_check", prob * 100)
-    return verdict_card_html(name, "FAKE", DANGER, DANGER_TINT, "bot", prob * 100)
+        return verdict_card_html(name, "REAL", SUCCESS, SUCCESS_TINT, "shield_check", prob * 100,
+                                 tag, tag_grey)
+    return verdict_card_html(name, "FAKE", DANGER, DANGER_TINT, "bot", prob * 100,
+                             tag, tag_grey)
 
 
-def detector_card(p_att, thr):
+def detector_card(p_att, thr, name="v2-LR"):
+    """The bar is the detector's score; the dark line on it is the threshold."""
+    title = f"Attack detector ({name})"
     if p_att is None:
-        return verdict_card_html("Attack detector", "Unavailable", MUTED, SURFACE, "scan", 0)
+        return verdict_card_html("Attack detector", "Unavailable", MUTED, SURFACE, "scan", 0,
+                                 "Attack detector")
+    foot = f'<span>0%</span><span>Threshold: {thr * 100:.2f}%</span><span>100%</span>'
     if p_att > thr:
-        return verdict_card_html("Attack detector", "Suspicious", WARNING, WARNING_TINT,
-                                 "shield_alert", p_att * 100)
-    return verdict_card_html("Attack detector", "Clean", SUCCESS, SUCCESS_TINT,
-                             "shield_check", (1 - p_att) * 100)
+        return verdict_card_html(title, "Suspicious", WARNING, WARNING_TINT, "shield_alert",
+                                 p_att * 100, "Attack detector", bar_label="Attack score",
+                                 marker=thr * 100, foot=foot)
+    return verdict_card_html(title, "Clean", SUCCESS, SUCCESS_TINT, "shield_check",
+                             p_att * 100, "Attack detector", bar_label="Attack score",
+                             marker=thr * 100, foot=foot)
 
 
 def score_caption(p_att, thr):
     if p_att is None:
         return ""
     return (f'<div class="cap">Detector score {p_att * 100:.2f}%; it flags an image '
-            f'above {thr * 100:.2f}%. Bar shows its confidence in the verdict.</div>')
+            f'above {thr * 100:.2f}% (the dark line on the bar).</div>')
 
 
 # ============================================================ input
@@ -494,11 +604,9 @@ def choose_image():
 def choose_detector(nums):
     """The detector and its threshold, shared by both tabs."""
     st.markdown('<div class="sect">Attack detector</div>', unsafe_allow_html=True)
-    c1, c2 = st.columns(2, gap="medium")
-    with c1:
+    if True:                     # stacked, so the buttons fit in the half-width card
         st.segmented_control("Detector", list(DETECTORS), default=next(iter(DETECTORS)),
                              key="det_choice")
-    with c2:
         st.segmented_control("Threshold", THRESHOLDS, default=THRESHOLDS[0],
                              key="thr_choice",
                              help=f"Matched: the line that flags {pct(nums['fpr_matched'])} of "
@@ -515,46 +623,60 @@ def tab_analyze(classifier, cnn, detectors, original, img32, x, nums):
     left, right = st.columns([5, 6], gap="large")
 
     with left:
-        st.markdown('<div class="sect">Image</div>', unsafe_allow_html=True)
-        st.image(original, width=330)
-        st.markdown(f'<div class="cap">Uploaded size: {original.size[0]} x '
-                    f'{original.size[1]} pixels</div>', unsafe_allow_html=True)
-        st.write("")
-        st.markdown('<div class="vname">Model input (32x32)</div>', unsafe_allow_html=True)
-        st.image(img32.resize((96, 96), Image.NEAREST), width=96)
+        with st.container(border=True, key="card_image"):
+            st.markdown('<div class="card-top"><span style="font-size:18px;font-weight:700">'
+                        'Image</span><span class="tag">32x32 model input</span></div>',
+                        unsafe_allow_html=True)
+            st.write("")
+            a, b = st.columns(2, gap="small")
+            with a:
+                st.image(original, width='stretch')
+                st.markdown('<div class="cap centred">Original</div>', unsafe_allow_html=True)
+            with b:
+                st.image(img32.resize((256, 256), Image.NEAREST), width='stretch')
+                st.markdown('<div class="cap centred">Model input (32x32)</div>',
+                            unsafe_allow_html=True)
+            st.markdown(f'<div class="cap">Uploaded size: {original.size[0]} x '
+                        f'{original.size[1]} pixels</div>', unsafe_allow_html=True)
+
+        # the JPEG toggle comes before the verdicts in the layout; its value is read first
+        with st.container(border=True, key="card_jpeg"):
+            st.toggle(f"Re-save as JPEG (quality {JPEG_QUALITY}) first", key="jpeg_toggle",
+                      help="JPEG compression wipes out much of an attack's fine-grained noise. "
+                           "It also hides the attack from the detector, which reads that same "
+                           "noise (Table N, part 1).")
+            st.markdown('<div class="cap" style="margin-top:0">Removes much of an attack\'s '
+                        'fine noise before the models see the image.</div>',
+                        unsafe_allow_html=True)
+        use_jpeg = st.session_state.get("jpeg_toggle", False)
+        x_used = jpeg_resave(x, quality=JPEG_QUALITY) if use_jpeg else x
+
+        if original.size != (32, 32):
+            st.markdown(
+                f'<div class="caveat">{icon_svg("shield_alert", DANGER)}<div>'
+                f'<div class="caveat-title">Outside the detector\'s scope</div>'
+                f'This image was shrunk from {original.size[0]} x '
+                f'{original.size[1]} to 32x32. That is outside what the detector was built '
+                f'for: at the default threshold it flagged '
+                f'{pct(nums["gen_matched"], 1)} of clean photos shrunk this way (Table M2), '
+                f'so a "Suspicious" verdict here is most likely a false alarm.</div></div>',
+                unsafe_allow_html=True)
 
     with right:
         st.markdown('<div class="sect">Verdicts</div>', unsafe_allow_html=True)
-
-        # the JPEG toggle sits under the cards, but its value is needed first
-        use_jpeg = st.session_state.get("jpeg_toggle", False)
-        x_used = jpeg_resave(x, quality=JPEG_QUALITY) if use_jpeg else x
 
         name, thr = detector_settings(detectors)
         label, prob, _ = classify(classifier, x_used)
         label_cnn, prob_cnn, _ = classify(cnn, x_used)
         p_att = check_for_attack(detectors, name, thr, classifier, x_used)
 
-        cards = real_fake_card("CLIP ViT-B/32 + MLP head", label, prob)
-        cards += real_fake_card("CNN (minor project)", label_cnn, prob_cnn)
-        cards += detector_card(p_att, thr if thr is not None else 0.5)
+        cards = real_fake_card("CLIP ViT-B/32 + MLP head", label, prob, "Final classifier")
+        cards += real_fake_card("CNN (minor project)", label_cnn, prob_cnn, "Baseline",
+                                tag_grey=True)
+        cards += detector_card(p_att, thr if thr is not None else 0.5, name)
         st.markdown(cards, unsafe_allow_html=True)
         st.markdown(score_caption(p_att, thr), unsafe_allow_html=True)
 
-        if original.size != (32, 32):
-            st.markdown(
-                f'<div class="cap">This image was shrunk from {original.size[0]} x '
-                f'{original.size[1]} to 32x32. That is outside what the detector was built '
-                f'for: at the default threshold it flagged '
-                f'{pct(nums["gen_matched"], 1)} of clean photos shrunk this way (Table M2), '
-                f'so a "Suspicious" verdict here is most likely a false alarm.</div>',
-                unsafe_allow_html=True)
-
-        st.write("")
-        st.toggle(f"Re-save as JPEG (quality {JPEG_QUALITY}) first", key="jpeg_toggle",
-                  help="JPEG compression wipes out much of an attack's fine-grained noise. "
-                       "It also hides the attack from the detector, which reads that same "
-                       "noise (Table N, part 1).")
         if use_jpeg:
             st.markdown('<div class="cap">JPEG re-save is on -- verdicts above are for the '
                         're-compressed image.</div>', unsafe_allow_html=True)
@@ -562,34 +684,41 @@ def tab_analyze(classifier, cnn, detectors, original, img32, x, nums):
 
 # ============================================================ tab: Attack demo
 def tab_attack(classifier, detectors, x, image_key, nums):
-    c1, c2 = st.columns([3, 2], gap="medium")
-    with c1:
-        attack = st.segmented_control("Attack", list(ATTACK_BUILDERS), default="PGD",
-                                      key="attack_choice") or "PGD"
-    with c2:
-        e = st.segmented_control("Budget (eps, out of 255)", EPS_CHOICES, default=8,
-                                 format_func=lambda v: f"{v}/255", key="eps_choice") or 8
-    st.markdown(
-        f'<div class="sub">{ATTACK_NOTES[attack]} Every pixel moves by at most {e} grey '
-        f'levels out of 255. In the experiments 10-step PGD drove this classifier to '
-        f'{pct(nums["clf_pgd8"], 1)} accuracy (Table H).</div>', unsafe_allow_html=True)
-    st.write("")
+    with st.container(border=True, key="card_attack"):
+        st.markdown('<div class="card-top"><span style="font-size:18px;font-weight:700">'
+                    'Run an attack</span><span class="tag">L&infin; budget</span></div>',
+                    unsafe_allow_html=True)
+        c1, c2 = st.columns([3, 2], gap="medium")
+        with c1:
+            attack = st.segmented_control("Attack", list(ATTACK_BUILDERS), default="PGD",
+                                          key="attack_choice") or "PGD"
+        with c2:
+            e = st.segmented_control("Budget (eps, out of 255)", EPS_CHOICES, default=8,
+                                     format_func=lambda v: f"{v}/255", key="eps_choice") or 8
+        st.markdown(
+            f'<div class="scope" style="padding:12px 16px">'
+            f'{icon_svg("info", PRIMARY, 18)}<div class="sub" style="font-size:14px">'
+            f'{ATTACK_NOTES[attack]} Every pixel moves by at most {e} grey '
+            f'levels out of 255. In the experiments 10-step PGD drove this classifier to '
+            f'{pct(nums["clf_pgd8"], 1)} accuracy (Table H).</div></div>',
+            unsafe_allow_html=True)
+        st.write("")
 
-    # Streamlit reruns the script on every interaction, so the attacked image is kept in
-    # session state. It is cleared whenever the image, the attack or the budget changes.
-    run_key = (image_key, attack, e)
-    if st.session_state.get("attack_for") != run_key:
-        st.session_state.pop("attack_x_adv", None)
-        st.session_state["attack_for"] = run_key
+        # Streamlit reruns the script on every interaction, so the attacked image is kept in
+        # session state. It is cleared whenever the image, the attack or the budget changes.
+        run_key = (image_key, attack, e)
+        if st.session_state.get("attack_for") != run_key:
+            st.session_state.pop("attack_x_adv", None)
+            st.session_state["attack_for"] = run_key
 
-    if st.button(f"Run {attack} (eps = {e}/255)", icon=":material/play_arrow:",
-                 type="primary"):
-        with st.spinner("Attacking ..."):
-            # attack away from whatever the classifier currently predicts
-            with torch.no_grad():
-                current = classifier(x.to(DEVICE)).argmax(1)
-            atk = ATTACK_BUILDERS[attack](classifier, e / 255)
-            st.session_state["attack_x_adv"] = atk(x.to(DEVICE), current).detach().cpu()
+        if st.button(f"Run {attack} (eps = {e}/255)", icon=":material/play_arrow:",
+                     type="primary"):
+            with st.spinner("Attacking ..."):
+                # attack away from whatever the classifier currently predicts
+                with torch.no_grad():
+                    current = classifier(x.to(DEVICE)).argmax(1)
+                atk = ATTACK_BUILDERS[attack](classifier, e / 255)
+                st.session_state["attack_x_adv"] = atk(x.to(DEVICE), current).detach().cpu()
 
     x_adv = st.session_state.get("attack_x_adv")
     if x_adv is None:
@@ -604,8 +733,9 @@ def tab_attack(classifier, detectors, x, image_key, nums):
     max_change = (x_adv - x).abs().max().item() * 255
 
     st.write("")
+    st.markdown('<div class="sect">Before and after</div>', unsafe_allow_html=True)
     # narrower centred container so Before and After sit close together, not at the edges
-    with st.container(key="attack_images"):
+    with st.container(border=True, key="card_attack_images"):
         _, c1, c2, _ = st.columns([1, 2, 2, 1], gap="small")
         for col, title, img, lab, pr in [(c1, "Before", x, before_label, before_prob),
                                          (c2, "After", x_adv, after_label, after_prob)]:
@@ -631,6 +761,7 @@ def tab_attack(classifier, detectors, x, image_key, nums):
                     unsafe_allow_html=True)
 
     st.write("")
+    st.markdown('<div class="sect">Pipeline</div>', unsafe_allow_html=True)
     s1, s2, s3 = st.columns(3, gap="medium")
 
     with s1:
@@ -673,10 +804,14 @@ def tab_attack(classifier, detectors, x, image_key, nums):
             "circle_check" if repaired else "circle_x"), unsafe_allow_html=True)
 
     st.markdown(
-        f'<div class="cap">These attacks do not know the detector exists. One that does can '
-        f'get past it: a 100-step adaptive attack fooled both the classifier and v2-LR on '
-        f'{pct(nums["n2_matched"])} of images at the matched threshold and '
-        f'{pct(nums["n2_05"])} at 0.5 (Table N2).</div>', unsafe_allow_html=True)
+        f'<div class="scope" style="margin-top:18px">'
+        f'<span class="badge" style="background:{PRIMARY_TINT}">{icon_svg("info", PRIMARY)}'
+        f'</span><div><div class="scope-title">Honest note</div>'
+        f'<div class="sub" style="font-size:14px">These attacks do not know the detector '
+        f'exists. One that does can get past it: a 100-step adaptive attack fooled both the '
+        f'classifier and v2-LR on {pct(nums["n2_matched"])} of images at the matched '
+        f'threshold and {pct(nums["n2_05"])} at 0.5 (Table N2).</div></div></div>',
+        unsafe_allow_html=True)
 
 
 # ============================================================ tab: Results
@@ -783,6 +918,7 @@ def tab_results(nums):
         ("Evaded by adaptive attack", f'{pct(nums["n2_matched"])} / {pct(nums["n2_05"])}',
          "target", DANGER, DANGER_TINT, None),
     ]
+    st.markdown('<div class="sect">Key results</div>', unsafe_allow_html=True)
     for col, (label, value, ic, acc, tint, vcol) in zip(st.columns(5, gap="small"), stats):
         with col:
             st.markdown(stat_html(label, value, ic, acc, tint, vcol), unsafe_allow_html=True)
@@ -799,7 +935,9 @@ def tab_results(nums):
             st.markdown('<div class="sect">Figures</div>', unsafe_allow_html=True)
             for i in range(0, len(images), 2):
                 for col, p in zip(st.columns(2, gap="medium"), images[i:i + 2]):
-                    with col:
+                    with col, st.container(border=True, key=f"card_fig_{p.stem}"):
+                        st.markdown(f'<span class="tag">Figure {images.index(p) + 1}</span>',
+                                    unsafe_allow_html=True)
                         st.image(str(p), caption=p.stem.replace("_", " "), width='stretch')
 
     csvs = sorted(RES.glob("*.csv"), key=result_sort_key) if RES.exists() else []
@@ -860,11 +998,15 @@ def main():
     nums = headline_numbers()
 
     st.markdown(
-        '<span class="pill">B.Tech Major Project &middot; IIIT Sonepat</span>'
-        '<div class="h1">Adversarial Attack Detector</div>'
-        '<div class="sub">Detecting adversarial attacks on an AI-generated-image classifier, '
-        'from a single image with no clean original. The classifier underneath -- frozen '
-        'CLIP ViT-B/32 with a small MLP head -- is the thing being attacked.</div>',
+        f'<div class="topbar">'
+        f'  <span class="logo">{icon_svg("shield_check", "#FFFFFF", 26)}</span>'
+        f'  <div>'
+        f'    <div class="h1">{TITLE}</div>'
+        f'    <div class="sub">Detecting adversarial attacks on an AI-generated-image '
+        f'classifier, from a single image with no clean original. The classifier underneath '
+        f'-- frozen CLIP ViT-B/32 with a small MLP head -- is the thing being attacked.</div>'
+        f'  </div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
     st.write("")
@@ -877,9 +1019,11 @@ def main():
                    "`python phase4_c_detector_v2.py` to create them. Everything else works.",
                    icon=":material/warning:")
 
-    original, name = choose_image()
-    st.write("")
-    choose_detector(nums)
+    c_img, c_det = st.columns(2, gap="medium")
+    with c_img, st.container(border=True, key="card_choose_image"):
+        original, name = choose_image()
+    with c_det, st.container(border=True, key="card_choose_detector"):
+        choose_detector(nums)
     st.write("")
 
     tab1, tab2, tab3 = st.tabs([":material/image_search: Analyze",
@@ -933,6 +1077,8 @@ def main():
             "- Treat this as a demonstration of the method, not as a working fake-image "
             "detector."
         )
+    st.markdown('<div class="footer">Frozen CLIP ViT-B/32 + MLP head &middot; '
+                'Detector v2-LR</div>', unsafe_allow_html=True)
 
 
 if __name__ == "__main__":

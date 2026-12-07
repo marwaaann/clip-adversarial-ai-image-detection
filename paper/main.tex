@@ -7,8 +7,8 @@
 %
 % DRAFTING STATUS: final-system version (Phase 5d). One system throughout:
 % frozen CLIP ViT-B/32 (QuickGELU) + MLP head, attack detector v2-LR.
-% Outstanding before submission: the repository link in the implementation
-% paragraph (search for WHEN THE REPOSITORY IS PUBLIC).
+% The repository link and the live demo link are in the implementation paragraph
+% (filled in once the repository went public, 7 Dec 2026).
 %
 % RULE FOR EVERY NUMBER IN THIS PAPER: it must come from the CSV files in
 % results/. Do not round differently, and do not invent.
@@ -383,11 +383,11 @@ percentile bootstrap intervals over 10{,}000 resamples; paired models are
 compared with McNemar's exact test; rates from small samples carry 95\% Wilson
 intervals. The detector's train/test split is redrawn with seeds 42, 43 and 44.
 Experiments ran on one 4\,GB NVIDIA RTX 3050 Laptop GPU with PyTorch 2.9.0,
-open\_clip 3.3.0, torchattacks 3.5.1 and scikit-learn 1.7.1. Code will be
-made public upon publication.
-% WHEN THE REPOSITORY IS PUBLIC: delete the sentence "Code will be made public
-% upon publication." above and remove the leading % from the next line.
-% Code, results and the prototype are available at \url{https://github.com/marwaaann/clip-adversarial-ai-image-detection}.
+open\_clip 3.3.0, torchattacks 3.5.1 and scikit-learn 1.7.1.
+Code, results and the prototype are available at \url{https://github.com/marwaaann/clip-adversarial-ai-image-detection},
+% The demo address is long, so inside this group \url may also break it after a
+% hyphen; otherwise it sticks out of the column. Other URLs are unaffected.
+and the prototype runs online at {\def\UrlBreaks{\do\/\do\-\do\.}\url{https://clip-adversarial-ai-image-detection-ma8kvq42e8por93n6bwrwg.streamlit.app/}}.
 
 % ===========================================================================
 % IV. RESULTS

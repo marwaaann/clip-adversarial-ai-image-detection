@@ -2,6 +2,9 @@
 
 **B.Tech Major Project**
 
+**Live demo:** [https://clip-adversarial-ai-image-detection-ma8kvq42e8por93n6bwrwg.streamlit.app/](https://clip-adversarial-ai-image-detection-ma8kvq42e8por93n6bwrwg.streamlit.app/) (Streamlit Community Cloud, CPU only;
+if it has been idle for a few days, click "Yes, get this app back up" and wait about a minute)
+
 **The main result is a detector for adversarial attacks that needs only the image in
 front of it.** Detector **v2-LR** re-runs the classifier on mildly re-compressed,
 blurred and resized copies of the suspect image and measures how much its output and
@@ -140,8 +143,9 @@ Requires Python 3.13 and an NVIDIA GPU (developed on an RTX 3050 Laptop, 4 GB).
 # 1. PyTorch with CUDA support (a plain `pip install torch` gives a CPU-only build)
 pip install --index-url https://download.pytorch.org/whl/cu126 torch==2.9.0+cu126 torchvision==0.24.0+cu126
 
-# 2. Everything else
-pip install -r requirements.txt
+# 2. Everything else. requirements-local.txt is the local (GPU) list;
+#    requirements.txt is the CPU-only list for the Streamlit Cloud demo
+pip install -r requirements-local.txt
 
 # 3. Put the minor project's CNN weights where config.py expects them
 #    weights/cnn_model.pth is included in the repository; nothing to do
@@ -432,7 +436,9 @@ clip-adversarial-ai-image-detection/
     app.py                       <- Streamlit prototype demo
     .streamlit/config.toml       <- the app's light theme
     demo_images/                 <- 10 curated images for the demo
-    requirements.txt
+    requirements.txt             <- CPU-only packages for the Streamlit Cloud demo
+    requirements-local.txt       <- packages for running everything locally (GPU)
+    torchattacks/                <- unmodified torchattacks 3.5.1, see README_VENDORED.md
 
     results/
         ALL_RESULTS.md           <- the full write-up
@@ -472,6 +478,8 @@ them with the commands above:
 ---
 
 ## Prototype
+
+Running online at **https://clip-adversarial-ai-image-detection-ma8kvq42e8por93n6bwrwg.streamlit.app/**, or locally with:
 
 ```bash
 streamlit run app.py

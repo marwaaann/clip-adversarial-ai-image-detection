@@ -31,7 +31,11 @@ against the real ones before attacking.
 \label{sec:prototype}
 
 The prototype, \texttt{app.py}, runs the final system on a single image
-(\texttt{streamlit run app.py}). It imports the project's own models, attacks
+(\texttt{streamlit run app.py}), and a CPU-only copy runs online at
+% The demo address is long, so inside this group \url may also break it after a
+% hyphen; otherwise it runs off the page. Other URLs are unaffected.
+{\def\UrlBreaks{\do\/\do\-\do\.}\url{https://clip-adversarial-ai-image-detection-ma8kvq42e8por93n6bwrwg.streamlit.app/}}.
+It imports the project's own models, attacks
 and detector features rather than re-implementing them, and reads every
 headline number from the result CSVs, so it cannot diverge from the
 measurements. Its screenshots are taken automatically from the running app with a

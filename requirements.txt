@@ -1,14 +1,21 @@
-# torch and torchvision are NOT listed here on purpose: a plain `pip install torch`
-# installs a CPU-only build. Install the CUDA build first, as the README's Quick start
-# shows, then run `pip install -r requirements.txt` for everything below.
-open_clip_torch
-torchattacks
-scikit-learn
-scipy
-numpy
-pandas
-pillow
-matplotlib
-joblib
-streamlit
-datasets
+# CPU-only install for Streamlit Community Cloud (no GPU, about 2.7 GB RAM).
+# The extra index gives the small CPU build of torch instead of the CUDA build.
+# For local GPU work and the full experiments, use requirements-local.txt instead.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.9.0
+torchvision==0.24.0
+open_clip_torch==3.3.0
+# torchattacks 3.5.1 is copied into the torchattacks/ folder instead of installed:
+# its PyPI package pins requests~=2.25.1, which clashes with streamlit. See torchattacks/README_VENDORED.md
+scikit-learn==1.7.1
+streamlit==1.56.0
+numpy==2.2.2
+pillow==11.3.0
+pandas==2.3.2
+joblib==1.5.2
+scipy==1.16.1
+# needed by the copied torchattacks/ folder. Not pinned: uv takes it from the PyTorch
+# CPU index above, which only carries older versions (4.66.5 when tested).
+tqdm
+# app.py imports to_32x32 from step1_download_datasets.py, which imports `datasets`
+datasets==2.19.1

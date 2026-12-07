@@ -1,0 +1,14 @@
+# torch and torchvision are NOT listed here on purpose: a plain `pip install torch`
+# installs a CPU-only build. Install the CUDA build first, as the README's Quick start
+# shows, then run `pip install -r requirements.txt` for everything below.
+open_clip_torch
+torchattacks
+scikit-learn
+scipy
+numpy
+pandas
+pillow
+matplotlib
+joblib
+streamlit
+datasets

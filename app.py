@@ -19,7 +19,15 @@ so the demo cannot drift from the experiments.
 
 Run:  streamlit run app.py
 """
+import os
 from pathlib import Path
+
+# Every path in config.py ("results", "weights/cnn_model.pth", ...) is relative to the
+# repository root. Move there first, so the app works no matter which folder it was
+# started from (on Streamlit Community Cloud, or locally). This must happen before the
+# project modules are imported, because phase4_common creates results/phase4 on import.
+APP_DIR = Path(__file__).resolve().parent
+os.chdir(APP_DIR)
 
 import numpy as np
 import pandas as pd
@@ -39,7 +47,7 @@ from step5_attack_detector import jpeg_resave
 
 CLASS_NAMES = ["FAKE", "REAL"]      # index 0 = FAKE, index 1 = REAL (as in models.py)
 JPEG_QUALITY = 75
-RES = Path(config.RESULTS_DIR)
+RES = APP_DIR / config.RESULTS_DIR
 
 # Every attack the experiments ran, built by the experiments' own code. Each one takes
 # under a second on a single image on the project laptop (measured), so all six are offered.
@@ -579,7 +587,7 @@ def score_caption(p_att, thr):
 # ============================================================ input
 def choose_image():
     """Demo image or upload. Defaults to the first demo image so the page is never empty."""
-    demo_dir = Path("demo_images")
+    demo_dir = APP_DIR / "demo_images"
     demo_files = sorted(demo_dir.glob("*.png")) if demo_dir.exists() else []
 
     st.markdown('<div class="sect">Choose an image</div>', unsafe_allow_html=True)
